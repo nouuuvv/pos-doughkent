@@ -6,6 +6,7 @@ import {
   getTodayRange,
   getYesterdayRange,
   getLast7DaysRange,
+  getLast30DaysRange,
   getThisMonthRange,
   getCustomDateRange,
 } from './dashboard-date.ts';
@@ -53,6 +54,19 @@ test('WIB Date Utilities Test Suite', async (t) => {
     // Durasi tepat 7 * 24 jam
     const durationMs = new Date(range.endDate).getTime() - new Date(range.startDate).getTime();
     assert.equal(durationMs, 7 * 24 * 60 * 60 * 1000);
+  });
+
+  await t.test('3b. 30 hari terakhir: 30 hari kalender penuh TERMASUK hari ini', () => {
+    const ref = new Date('2026-10-30T10:00:00Z');
+    const range = getLast30DaysRange(ref);
+
+    assert.equal(range.period, 'last_30_days');
+    assert.equal(range.startDate, '2026-10-01T00:00:00+07:00');
+    assert.equal(range.endDate, '2026-10-31T00:00:00+07:00');
+
+    // Durasi tepat 30 * 24 jam
+    const durationMs = new Date(range.endDate).getTime() - new Date(range.startDate).getTime();
+    assert.equal(durationMs, 30 * 24 * 60 * 60 * 1000);
   });
 
   await t.test('4. Bulan ini WIB: awal bulan hingga awal bulan berikutnya', () => {

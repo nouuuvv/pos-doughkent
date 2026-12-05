@@ -1,78 +1,70 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import { OperationalKPICards } from '@/components/dashboard/operational-kpi-cards';
-import { ActiveOrdersSection } from '@/components/dashboard/active-orders-section';
-import { OperationalQuickActions } from '@/components/dashboard/operational-quick-actions';
+import { useDashboardData } from '@/components/dashboard/use-dashboard-data';
+import { DashboardDateFilter } from '@/components/dashboard/dashboard-date-filter';
+import { DashboardKPICards } from '@/components/dashboard/dashboard-kpi-cards';
+import { SalesTrendChart } from '@/components/dashboard/sales-trend-chart';
+import { DashboardTopProducts } from '@/components/dashboard/dashboard-top-products';
+import { DashboardErrorState } from '@/components/dashboard/dashboard-error-state';
+
+function formatTodayDate() {
+  return new Date().toLocaleDateString('id-ID', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
 
 export default function DashboardPage() {
-  const [currentDateString, setCurrentDateString] = React.useState('');
-  const [greeting, setGreeting] = React.useState('Selamat pagi');
-
-  React.useEffect(() => {
-    const now = new Date();
-    // Localized date formatting in Indonesian
-    const formattedDate = now.toLocaleDateString('id-ID', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    setCurrentDateString(formattedDate);
-
-    // Time-based Indonesian operational greeting
-    const hour = now.getHours();
-    if (hour >= 4 && hour < 11) {
-      setGreeting('Selamat pagi');
-    } else if (hour >= 11 && hour < 15) {
-      setGreeting('Selamat siang');
-    } else if (hour >= 15 && hour < 19) {
-      setGreeting('Selamat sore');
-    } else {
-      setGreeting('Selamat malam');
-    }
-  }, []);
+  const { data, isLoading, error, dateRange, setDateRange, refetch } = useDashboardData();
+  const [todayLabel] = React.useState(formatTodayDate);
 
   return (
-    <div className="space-y-6 md:space-y-8">
-      {/* Page Header / Operational Greeting */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-line pb-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-2xl md:text-[30px] font-bold text-on-surface tracking-tight leading-tight">
-            {greeting}, Puri.
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1 font-medium">
-            {currentDateString || 'Dasbor Operasional Kasir'}
+          <h1 className="text-2xl font-semibold text-ink">Beranda</h1>
+          <p suppressHydrationWarning className="mt-1 text-sm text-ink-muted">
+            {todayLabel}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/orders"
-            className="px-3.5 py-2 bg-surface-container-low border border-outline-variant text-on-surface rounded-xl text-xs md:text-sm font-semibold hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-            Riwayat Transaksi
-          </Link>
-          <Link
-            href="/pos"
-            className="px-4 py-2 bg-primary-container text-on-primary rounded-xl text-xs md:text-sm font-bold hover:bg-surface-tint transition-all flex items-center gap-2 shadow-sm active:scale-[0.98] cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">point_of_sale</span>
-            Kasir POS Baru
-          </Link>
-        </div>
+        <DashboardDateFilter
+          currentRange={dateRange}
+          onRangeChange={setDateRange}
+          isLoading={isLoading}
+        />
       </div>
 
-      {/* Transaction KPI Cards (Transaksi Hari Ini, Pendapatan Hari Ini, Transaksi Belum Dibayar) */}
-      <OperationalKPICards />
+      {error && (
+        <DashboardErrorState error={error} onRetry={refetch} isLoading={isLoading} />
+      )}
 
-      {/* Quick Operational Shortcuts */}
-      <OperationalQuickActions />
+      <section aria-label="Metrik Utama Penjualan">
+        <DashboardKPICards metrics={data?.summary ?? null} isLoading={isLoading} />
+      </section>
 
-      {/* Recent Transactions Section */}
-      <ActiveOrdersSection />
+      <section
+        aria-label="Tren dan Produk Terlaris"
+        className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3"
+      >
+        <div className="lg:col-span-2">
+          <SalesTrendChart
+            salesTrend={data?.salesTrend ?? []}
+            dateRange={dateRange}
+            isLoading={isLoading}
+          />
+        </div>
+
+        <div className="lg:col-span-1">
+          <DashboardTopProducts
+            products={data?.topProducts ?? []}
+            isLoading={isLoading}
+          />
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,10 +1,35 @@
 import * as React from 'react';
+import { Loader2 } from 'lucide-react';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'icon';
-  size?: 'sm' | 'md' | 'lg';
-  icon?: string;
+  variant?: Variant;
+  size?: Size;
+  /** A lucide icon element. */
+  icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
+  isLoading?: boolean;
+}
+
+const variantStyles: Record<Variant, string> = {
+  primary: 'bg-accent text-white border-accent hover:bg-accent-hover hover:border-accent-hover',
+  secondary: 'bg-surface text-ink border-line hover:bg-subtle',
+  ghost: 'bg-transparent text-ink-muted border-transparent hover:bg-subtle hover:text-ink',
+  danger: 'bg-danger text-white border-danger hover:bg-danger/90',
+};
+
+const sizeStyles: Record<Size, string> = {
+  sm: 'h-8 px-3 gap-1.5 text-xs',
+  md: 'h-10 px-4 gap-2 text-sm',
+  lg: 'h-12 px-5 gap-2 text-base',
+};
+
+const iconOnlySizes: Record<Size, string> = { sm: 'w-8', md: 'w-10', lg: 'w-12' };
+
+function renderIcon(icon: React.ReactNode) {
+  return icon;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -16,48 +41,32 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size = 'md',
       icon,
       iconPosition = 'left',
+      isLoading = false,
       disabled,
+      type = 'button',
       ...props
     },
     ref
   ) => {
-    const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 cursor-pointer';
-
-    const variantStyles = {
-      primary:
-        'bg-primary-container text-on-primary hover:bg-surface-tint shadow-sm rounded-lg',
-      secondary:
-        'bg-surface-container-low text-on-surface hover:bg-surface-container-high border border-outline-variant rounded-lg',
-      outline:
-        'bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-high rounded-lg shadow-sm',
-      ghost:
-        'bg-transparent text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface rounded-lg',
-      icon: 'p-2 rounded-full text-on-surface-variant hover:bg-surface-container-highest active:opacity-80',
-    };
-
-    const sizeStyles = {
-      sm: 'text-xs px-3 py-1.5 gap-1.5',
-      md: 'text-sm px-4 py-2 gap-2',
-      lg: 'text-base px-5 py-2.5 gap-2.5',
-    };
-
-    const sizeClass = variant === 'icon' ? '' : sizeStyles[size];
+    const iconOnly = !children && Boolean(icon);
+    const iconNode = isLoading ? (
+      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+    ) : (
+      icon && renderIcon(icon)
+    );
 
     return (
       <button
         ref={ref}
-        disabled={disabled}
-        className={`${baseStyles} ${variantStyles[variant]} ${sizeClass} ${className}`}
+        type={type}
+        disabled={disabled || isLoading}
+        aria-busy={isLoading || undefined}
+        className={`inline-flex items-center justify-center rounded-lg border font-medium whitespace-nowrap select-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:opacity-50 disabled:pointer-events-none ${variantStyles[variant]} ${sizeStyles[size]} ${iconOnly ? `${iconOnlySizes[size]} px-0` : ''} ${className}`}
         {...props}
       >
-        {icon && iconPosition === 'left' && (
-          <span className="material-symbols-outlined text-[18px]">{icon}</span>
-        )}
+        {iconPosition === 'left' && iconNode}
         {children}
-        {icon && iconPosition === 'right' && (
-          <span className="material-symbols-outlined text-[18px]">{icon}</span>
-        )}
+        {iconPosition === 'right' && iconNode}
       </button>
     );
   }

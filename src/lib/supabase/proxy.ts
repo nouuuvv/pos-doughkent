@@ -6,6 +6,17 @@ import type { Database } from '@/types/database.types';
  * Memperbarui cookie sesi Supabase dan memproteksi rute pada Next.js Proxy/Middleware.
  */
 export async function updateSession(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // Integrasi mesin-ke-mesin (server-to-server) seperti Revenue API tidak menggunakan cookie sesi browser,
+  // melainkan mekanisme autentikasi tersendiri (seperti Bearer API Key) yang divalidasi langsung oleh Route Handler.
+  // Bypass proxy/middleware agar tidak dialihkan ke /login dan hindari pemanggilan auth yang tidak diperlukan.
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.next({
+      request,
+    });
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -40,7 +51,6 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
   const isAuthPage = pathname.startsWith('/login');
 
   // Pengguna belum login mencoba membuka halaman operasional dashboard

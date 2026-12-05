@@ -1,0 +1,98 @@
+import type { SalesTrendPoint, DashboardDateRange } from '../../types/dashboard.ts';
+import { WIB_OFFSET_MS } from './dashboard-date.ts';
+
+/**
+ * Mengubah string timestamp ISO WIB menjadi tanggal kalender 'YYYY-MM-DD'.
+ */
+function getWibDateString(isoString: string): string {
+  const d = new Date(isoString);
+  const wibTime = new Date(d.getTime() + WIB_OFFSET_MS);
+  const y = wibTime.getUTCFullYear();
+  const m = String(wibTime.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(wibTime.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Normalisasi data tren penjualan agar menghasilkan interval titik kontinu
+ * untuk semua tanggal kalender dalam rentang half-open [startDate, endDate).
+ *
+ * Sesuai panduan Section 4:
+ * RPC PostgreSQL hanya mengembalikan tanggal yang memiliki transaksi.
+ * Untuk grafik visual yang akurat dan kontinu, tanggal tanpa transaksi
+ * dinormalisasi dengan nilai nol di presentation layer tanpa mengubah data asli.
+ */
+export function normalizeSalesTrendInterval(
+  salesTrend: SalesTrendPoint[],
+  dateRange: DashboardDateRange
+): SalesTrendPoint[] {
+  const trendMap = new Map<string, SalesTrendPoint>();
+  for (const point of salesTrend) {
+    trendMap.set(point.date, point);
+  }
+
+  const startCalStr = getWibDateString(dateRange.startDate);
+  const endCalStr = getWibDateString(dateRange.endDate);
+
+  const startUtc = new Date(`${startCalStr}T00:00:00Z`).getTime();
+  const endUtc = new Date(`${endCalStr}T00:00:00Z`).getTime();
+
+  // Jika rentang invalid atau end <= start, fallback ke data asli
+  if (Number.isNaN(startUtc) || Number.isNaN(endUtc) || startUtc >= endUtc) {
+    return [...salesTrend].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  const result: SalesTrendPoint[] = [];
+  const oneDayMs = 24 * 60 * 60 * 1000;
+
+  // Loop setiap hari dalam interval half-open [start, end)
+  for (let t = startUtc; t < endUtc; t += oneDayMs) {
+    const curDate = new Date(t);
+    const y = curDate.getUTCFullYear();
+    const m = String(curDate.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(curDate.getUTCDate()).padStart(2, '0');
+    const dateKey = `${y}-${m}-${d}`;
+
+    const existing = trendMap.get(dateKey);
+    if (existing) {
+      result.push(existing);
+    } else {
+      result.push({
+        date: dateKey,
+        sales: 0,
+        salesFormatted: 'Rp 0',
+        orders: 0,
+      });
+    }
+  }
+
+  return result.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Format tanggal untuk label axis / tooltip chart dalam bahasa Indonesia.
+ * Contoh: "2026-10-30" -> "30 Okt"
+ */
+export function formatChartDateLabel(dateStr: string, includeDayName = false): string {
+  try {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+
+    if (includeDayName) {
+      return date.toLocaleDateString('id-ID', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      });
+    }
+
+    return date.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
+  } catch {
+    return dateStr;
+  }
+}

@@ -14,16 +14,10 @@ export function SectionHeading({
   className = '',
 }: SectionHeadingProps) {
   return (
-    <div
-      className={`flex flex-col sm:flex-row sm:items-end justify-between gap-4 ${className}`}
-    >
+    <div className={`flex flex-col justify-between gap-4 sm:flex-row sm:items-end ${className}`}>
       <div>
-        <h1 className="text-2xl md:text-3xl font-semibold text-on-surface tracking-tight">
-          {title}
-        </h1>
-        {description && (
-          <p className="text-sm text-on-surface-variant mt-1">{description}</p>
-        )}
+        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+        {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
       </div>
       {action && <div className="flex items-center gap-3">{action}</div>}
     </div>

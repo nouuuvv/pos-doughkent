@@ -15,6 +15,63 @@ export type LoyaltyTier = 'BRONZE' | 'SILVER' | 'GOLD';
 export interface Database {
   public: {
     Tables: {
+      store_settings: {
+        Row: {
+          id: string;
+          singleton_guard: boolean;
+          store_name: string;
+          tagline: string | null;
+          logo_url: string | null;
+          address: string | null;
+          phone: string | null;
+          whatsapp: string | null;
+          email: string | null;
+          website: string | null;
+          receipt_config: Json;
+          default_tax_rate: number;
+          currency_symbol: string;
+          timezone: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          singleton_guard?: boolean;
+          store_name?: string;
+          tagline?: string | null;
+          logo_url?: string | null;
+          address?: string | null;
+          phone?: string | null;
+          whatsapp?: string | null;
+          email?: string | null;
+          website?: string | null;
+          receipt_config?: Json;
+          default_tax_rate?: number;
+          currency_symbol?: string;
+          timezone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          singleton_guard?: boolean;
+          store_name?: string;
+          tagline?: string | null;
+          logo_url?: string | null;
+          address?: string | null;
+          phone?: string | null;
+          whatsapp?: string | null;
+          email?: string | null;
+          website?: string | null;
+          receipt_config?: Json;
+          default_tax_rate?: number;
+          currency_symbol?: string;
+          timezone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -340,6 +397,17 @@ export interface Database {
         Args: {
           p_start_date: string;
           p_end_date: string;
+        };
+        Returns: Json;
+      };
+      get_finance_revenue_batch: {
+        Args: {
+          p_from?: string | null;
+          p_to?: string | null;
+          p_limit?: number | null;
+          p_cursor_created_at?: string | null;
+          p_cursor_id?: string | null;
+          p_payment_method?: string | null;
         };
         Returns: Json;
       };

@@ -7,7 +7,13 @@
  * Seluruh fungsi perhitungan tanggal tidak bergantung pada timezone lokal server/browser.
  */
 
-export type DashboardPeriod = 'today' | 'yesterday' | 'last_7_days' | 'this_month' | 'custom';
+export type DashboardPeriod =
+  | 'today'
+  | 'yesterday'
+  | 'last_7_days'
+  | 'last_30_days'
+  | 'this_month'
+  | 'custom';
 
 export interface DashboardDateRange {
   startDate: string; // ISO 8601 dengan offset WIB: YYYY-MM-DDTHH:mm:ss+07:00
@@ -180,6 +186,26 @@ export function getLast7DaysRange(referenceDate: Date = new Date()): DashboardDa
     endDate,
     period: 'last_7_days',
     label: '7 Hari Terakhir',
+  };
+}
+
+/**
+ * Periode: 30 Hari Terakhir (WIB)
+ * 30 hari kalender penuh TERMASUK hari ini.
+ * Interval: [(Hari Ini - 29 hari) 00:00:00+07:00, (Hari Ini + 1 hari) 00:00:00+07:00)
+ */
+export function getLast30DaysRange(referenceDate: Date = new Date()): DashboardDateRange {
+  const { year, month, day } = getWibCalendarDate(referenceDate);
+  const monthIndex = month - 1;
+
+  const startDate = formatWibIso(year, monthIndex, day - 29, 0, 0, 0);
+  const endDate = formatWibIso(year, monthIndex, day + 1, 0, 0, 0);
+
+  return {
+    startDate,
+    endDate,
+    period: 'last_30_days',
+    label: '30 Hari Terakhir',
   };
 }
 
