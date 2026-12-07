@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isIosSafariUserAgent, shouldCacheStaticAsset } from './sw-rules.ts';
+import {
+  isIosSafariUserAgent,
+  isPublicPwaPath,
+  shouldCacheStaticAsset,
+} from './sw-rules.ts';
 
 describe('PWA Phase 1 Service Worker cache rules', () => {
   const origin = 'https://pos.puridonuts.id';
@@ -105,5 +109,18 @@ describe('PWA Phase 1 Service Worker cache rules', () => {
       ),
       false
     );
+  });
+
+  it('bypasses auth proxy only for public PWA paths while keeping /dashboard and /pos protected', () => {
+    assert.equal(isPublicPwaPath('/manifest.webmanifest'), true);
+    assert.equal(isPublicPwaPath('/sw.js'), true);
+    assert.equal(isPublicPwaPath('/offline.html'), true);
+    assert.equal(isPublicPwaPath('/icons/icon-192.png'), true);
+    assert.equal(isPublicPwaPath('/icons/icon-maskable-512.png'), true);
+
+    assert.equal(isPublicPwaPath('/dashboard'), false);
+    assert.equal(isPublicPwaPath('/pos'), false);
+    assert.equal(isPublicPwaPath('/orders'), false);
+    assert.equal(isPublicPwaPath('/settings'), false);
   });
 });

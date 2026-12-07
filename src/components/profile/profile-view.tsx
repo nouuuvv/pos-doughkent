@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { KeyRound } from 'lucide-react';
+import { Download, KeyRound } from 'lucide-react';
+import { usePwaInstall } from '@/context/pwa-install-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,6 +37,7 @@ export function ProfileView({
 
   const [hasPin, setHasPin] = React.useState(initHasPin);
   const [pinDialogOpen, setPinDialogOpen] = React.useState(false);
+  const { canInstall, triggerInstall } = usePwaInstall();
 
   const initials = fullName
     .split(' ')
@@ -136,6 +138,27 @@ export function ProfileView({
           </p>
         </CardContent>
       </Card>
+
+      {canInstall && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Pasang aplikasi</CardTitle>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Download className="size-4" />}
+              onClick={() => void triggerInstall()}
+            >
+              Pasang aplikasi
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-ink-muted">
+              Pasang Puri Donuts POS di layar utama untuk akses cepat layar penuh langsung ke Kasir.
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       <ChangePinDialog
         open={pinDialogOpen}

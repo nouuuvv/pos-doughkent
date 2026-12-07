@@ -21,6 +21,7 @@ import { useScreenLock } from '@/context/screen-lock-context';
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open';
 import { buildMobileNav, type MobileNavCounts } from '@/lib/auth/mobile-nav';
 import type { MenuKey } from '@/lib/auth/menu';
+import { Z_LAYERS } from '@/lib/ui/layers';
 
 const TAB_ICONS: Record<MenuKey | 'more', React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   dashboard: LayoutDashboard,
@@ -128,7 +129,7 @@ export function MobileTabBar({ counts }: { counts?: MobileNavCounts }) {
     <>
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className={`fixed inset-x-0 bottom-0 ${Z_LAYERS.header} border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden`}
       >
         <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
           <div className="flex flex-1 items-center justify-around">
@@ -154,7 +155,7 @@ export function MobileTabBar({ counts }: { counts?: MobileNavCounts }) {
       {/* Lainnya Bottom Sheet */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-black/40 md:hidden"
+          className={`fixed inset-0 ${Z_LAYERS.dialog} flex items-end bg-black/40 md:hidden`}
           onClick={() => setMoreOpen(false)}
         >
           <div

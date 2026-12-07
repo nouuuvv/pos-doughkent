@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { UserProvider } from '@/context/user-context';
 import { StoreSettingsProvider } from '@/context/store-settings-context';
 import { ScreenLockProvider } from '@/context/screen-lock-context';
@@ -42,7 +42,7 @@ export async function AuthenticatedProviders({ children }: { children: React.Rea
     }
     initialSettings = store;
   } catch (err) {
-    if (err instanceof Error && err.message === 'NEXT_REDIRECT') throw err;
+    unstable_rethrow(err);
     initialSettings = null;
   }
 

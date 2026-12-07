@@ -35,3 +35,17 @@ export function isIosSafariUserAgent(userAgent: string, maxTouchPoints = 0): boo
   const isSafari = /Safari/.test(userAgent) && !/CriOS|FxiOS|EdgiOS/.test(userAgent);
   return isIosDevice && isSafari;
 }
+
+const PUBLIC_PWA_EXACT_PATHS = new Set([
+  '/manifest.webmanifest',
+  '/sw.js',
+  '/offline.html',
+]);
+
+/**
+ * Public PWA assets that must bypass auth proxy/middleware so browsers can
+ * fetch the manifest and register the service worker without cookies.
+ */
+export function isPublicPwaPath(pathname: string): boolean {
+  return PUBLIC_PWA_EXACT_PATHS.has(pathname) || pathname.startsWith('/icons/');
+}

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import type { Database, UserRole } from '@/types/database.types';
 
@@ -56,6 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUserSession | null> {
       avatarUrl,
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error('Gagal mengambil data user aktif:', err);
     return null;
   }

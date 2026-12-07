@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/database.types';
+import { isPublicPwaPath } from '@/lib/pwa/sw-rules';
 
 /**
  * Memperbarui cookie sesi Supabase dan memproteksi rute pada Next.js Proxy/Middleware.
@@ -11,7 +12,7 @@ export async function updateSession(request: NextRequest) {
   // Integrasi mesin-ke-mesin (server-to-server) seperti Revenue API tidak menggunakan cookie sesi browser,
   // melainkan mekanisme autentikasi tersendiri (seperti Bearer API Key) yang divalidasi langsung oleh Route Handler.
   // Bypass proxy/middleware agar tidak dialihkan ke /login dan hindari pemanggilan auth yang tidak diperlukan.
-  if (pathname.startsWith('/api/') || pathname.startsWith('/r/')) {
+  if (pathname.startsWith('/api/') || pathname.startsWith('/r/') || isPublicPwaPath(pathname)) {
     return NextResponse.next({
       request,
     });

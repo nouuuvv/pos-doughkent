@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { AppToaster } from "@/lib/notify";
+import { PwaInstallProvider } from "@/context/pwa-install-context";
 import { PwaManager } from "@/components/pwa/pwa-manager";
 import "./globals.css";
 
@@ -21,6 +22,9 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Dashboard | Puri Donuts Operations Portal",
   description: "Operations, POS, and management portal for Puri Donuts.",
+  icons: {
+    apple: "/icons/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -46,9 +50,11 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-bg text-ink font-sans flex flex-col">
-        {children}
-        <PwaManager />
-        <AppToaster />
+        <PwaInstallProvider>
+          {children}
+          <PwaManager />
+          <AppToaster />
+        </PwaInstallProvider>
       </body>
     </html>
   );
