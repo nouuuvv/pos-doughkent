@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-05T18:55:36.311559+00:00",
+  "per_day": {
+    "2026-10-26": { "order_count": 5, "revenue": 334251 },
+    "2026-10-27": { "order_count": 1, "revenue": 449550 },
+    "2026-10-28": { "order_count": 4, "revenue": 286178.5 },
+    "2026-12-04": { "order_count": 5, "revenue": 172010 },
+    "2026-12-05": { "order_count": 2, "revenue": 118200 },
+    "2026-12-06": { "order_count": 1, "revenue": 55500 }
+  },
+  "per_payment_method": {
+    "QRIS": { "order_count": 5, "revenue": 725201 },
+    "TUNAI": { "order_count": 11, "revenue": 489488.5 },
+    "LAINNYA": { "order_count": 1, "revenue": 126000 },
+    "TRANSFER": { "order_count": 1, "revenue": 75000 }
+  },
+  "customers": [
+    {
+      "id": "7471760c-c51b-42e6-ab03-7d3a88b1b355",
+      "total_orders": 3,
+      "total_spend": 652528.5,
+      "last_order_at": "2026-10-28T06:57:56.843009+00:00",
+      "tier": "SILVER"
+    },
+    {
+      "id": "bc3112c9-9134-490b-a517-9471edec7e1b",
+      "total_orders": 7,
+      "total_spend": 344151,
+      "last_order_at": "2026-12-05T18:48:31.307741+00:00",
+      "tier": "BRONZE"
+    }
+  ],
+  "reports_7d": { "order_count": 8, "revenue": 345710 },
+  "reports_30d": { "order_count": 8, "revenue": 345710 },
+  "finance_revenue_batch_sha256": "e58d40402c35d3e567e53ea7db72c11321215f6dfb34aa030124ad8ea5d042ec"
+}

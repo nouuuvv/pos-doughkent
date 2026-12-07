@@ -287,15 +287,21 @@ describe('Phase 5C.2B Finance Revenue Integration Test Suite', () => {
       }
     });
 
-    it('3.5 Menolak rentang waktu lebih dari 31 hari jika tanpa kursor', () => {
+    it('3.5 Mengizinkan rentang 1 tahun tanpa kursor dan menolak rentang lebih dari 5 tahun', () => {
+      const okYear = validateRevenueQueryParams({
+        from: '2026-01-01',
+        to: '2026-12-31',
+      });
+      assert.equal(okYear.isValid, true);
+
       const result = validateRevenueQueryParams({
-        from: '2026-10-01T00:00:00+07:00',
-        to: '2026-11-05T00:00:00+07:00', // 35 hari
+        from: '2020-01-01T00:00:00+07:00',
+        to: '2026-12-31T00:00:00+07:00', // > 5 tahun
       });
       assert.equal(result.isValid, false);
       if (!result.isValid) {
         assert.equal(result.errorCode, 'INVALID_PARAMETER');
-        assert.match(result.errorMessage, /maksimal 31 hari kalender/i);
+        assert.match(result.errorMessage, /maksimal 5 tahun/i);
       }
     });
 

@@ -11,7 +11,7 @@ export async function updateSession(request: NextRequest) {
   // Integrasi mesin-ke-mesin (server-to-server) seperti Revenue API tidak menggunakan cookie sesi browser,
   // melainkan mekanisme autentikasi tersendiri (seperti Bearer API Key) yang divalidasi langsung oleh Route Handler.
   // Bypass proxy/middleware agar tidak dialihkan ke /login dan hindari pemanggilan auth yang tidak diperlukan.
-  if (pathname.startsWith('/api/')) {
+  if (pathname.startsWith('/api/') || pathname.startsWith('/r/')) {
     return NextResponse.next({
       request,
     });
@@ -61,6 +61,23 @@ export async function updateSession(request: NextRequest) {
       url.searchParams.set('next', pathname);
     }
     return NextResponse.redirect(url);
+  }
+
+  // Jika user aktif tetapi profilnya dinonaktifkan, keluarkan sesi dan arahkan ke /login?reason=nonaktif
+  if (user && !isAuthPage) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('is_active')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if ((profile as { is_active?: boolean } | null)?.is_active === false) {
+      await supabase.auth.signOut();
+      const url = request.nextUrl.clone();
+      url.pathname = '/login';
+      url.searchParams.set('reason', 'nonaktif');
+      return NextResponse.redirect(url);
+    }
   }
 
   // Pengguna sudah login mencoba membuka halaman login

@@ -36,6 +36,11 @@ export async function getCurrentUser(): Promise<CurrentUserSession | null> {
       .eq('id', user.id)
       .maybeSingle();
 
+    if ((profile as { is_active?: boolean } | null)?.is_active === false) {
+      await supabase.auth.signOut();
+      return null;
+    }
+
     const role: UserRole = profile?.role ?? 'cashier';
     const displayName = profile?.full_name || user.email || 'Kasir Puri Donuts';
     const avatarUrl = profile?.avatar_url || null;

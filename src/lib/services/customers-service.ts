@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
-import type { Database, LoyaltyTier } from '@/types/database.types';
+import type { Database } from '@/types/database.types';
 import type { Customer, CustomerFavoriteProduct, Order } from '@/types';
 import { formatRupiah } from '@/lib/transaction-calculations';
 import {
@@ -39,10 +39,12 @@ export function mapDatabaseCustomerToCustomer(row: CustomerJoinedRow): Customer 
   const avgOrderValue = orderCount > 0 ? Math.round(totalSpend / orderCount) : 0;
 
   let lastOrderDate = 'Belum ada pesanan';
+  let lastOrderAt: string | null = null;
   if (paidOrders.length > 0) {
     const sorted = [...paidOrders].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
+    lastOrderAt = sorted[0].created_at;
     try {
       lastOrderDate = new Date(sorted[0].created_at).toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -66,6 +68,9 @@ export function mapDatabaseCustomerToCustomer(row: CustomerJoinedRow): Customer 
     avgOrderValue,
     avgOrderValueFormatted: orderCount > 0 ? formatRupiah(avgOrderValue) : 'Rp 0',
     lastOrderDate,
+    lastOrderAt,
+    createdAt: row.created_at,
+    notes: (row as CustomerJoinedRow & { notes?: string | null }).notes ?? null,
     loyaltyTier: row.loyalty_tier,
     orderCount,
     favoriteProducts: [],
@@ -74,35 +79,77 @@ export function mapDatabaseCustomerToCustomer(row: CustomerJoinedRow): Customer 
 }
 
 /**
- * Fetch all customers with their aggregated order statistics in a single optimized query.
- * Excludes walk-in (customer_id = null) and guarantees zero N+1 queries.
+ * Fetch all customers with their global aggregated order statistics from customer_order_stats.
+ * No join to orders — identical for owner, manager, and cashier.
  */
 export async function fetchCustomers(): Promise<Customer[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from('customers')
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('customer_order_stats')
     .select(
-      `
-      id,
-      customer_code,
-      name,
-      phone,
-      email,
-      loyalty_tier,
-      created_at,
-      updated_at,
-      orders(id, total_amount, payment_status, created_at)
-    `
+      'customer_id, customer_code, customer_name, customer_phone, customer_email, loyalty_tier, registered_at, total_orders, total_spend, avg_order_value, last_order_date, notes'
     )
-    .order('name', { ascending: true });
+    .order('customer_name', { ascending: true });
 
   if (error) {
     console.error('Error fetching customers from Supabase:', error);
     throw new Error(error.message || 'Gagal memuat direktori pelanggan dari database');
   }
 
-  const rawRows = (data || []) as unknown as CustomerJoinedRow[];
-  return rawRows.map(mapDatabaseCustomerToCustomer);
+  const rows = (data ?? []) as Array<{
+    customer_id: string;
+    customer_code: string | null;
+    customer_name: string;
+    customer_phone: string | null;
+    customer_email: string | null;
+    loyalty_tier: Database['public']['Tables']['customers']['Row']['loyalty_tier'];
+    registered_at: string;
+    total_orders: number;
+    total_spend: number;
+    avg_order_value: number;
+    last_order_date: string | null;
+    notes: string | null;
+  }>;
+
+  return rows.map((row) => {
+    const totalSpend = Number(row.total_spend ?? 0);
+    const orderCount = Number(row.total_orders ?? 0);
+    const avgOrderValue = Number(row.avg_order_value ?? 0);
+    let lastOrderDate = 'Belum ada pesanan';
+    if (row.last_order_date) {
+      try {
+        lastOrderDate = new Date(row.last_order_date).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      } catch {
+        lastOrderDate = row.last_order_date;
+      }
+    }
+
+    return {
+      id: row.customer_id,
+      customerIdCode: row.customer_code ?? `CUS-${row.customer_id.slice(0, 6).toUpperCase()}`,
+      name: row.customer_name,
+      avatarUrl: undefined,
+      email: row.customer_email ?? '-',
+      phoneWhatsApp: row.customer_phone ?? '-',
+      totalSpend,
+      totalSpendFormatted: formatRupiah(totalSpend),
+      avgOrderValue,
+      avgOrderValueFormatted: orderCount > 0 ? formatRupiah(avgOrderValue) : 'Rp 0',
+      lastOrderDate,
+      lastOrderAt: row.last_order_date,
+      createdAt: row.registered_at,
+      notes: row.notes ?? null,
+      loyaltyTier: row.loyalty_tier,
+      orderCount,
+      favoriteProducts: [],
+      recentOrders: [],
+    };
+  });
 }
 
 /**
@@ -175,8 +222,8 @@ export async function fetchCustomerOrders(
 }
 
 /**
- * Fetch top favorite products purchased by a specific customer.
- * Aggregates item quantities from paid transactions.
+ * Fetch top favorite products purchased by a specific customer across all cashiers.
+ * Uses SECURITY DEFINER RPC customer_top_products (guarded by menu.customers permission).
  */
 export async function fetchCustomerFavoriteProducts(
   customerId: string,
@@ -185,51 +232,24 @@ export async function fetchCustomerFavoriteProducts(
   if (!customerId) return [];
 
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from('order_items')
-    .select(
-      `
-      product_id,
-      product_name,
-      quantity,
-      orders!inner(customer_id, payment_status)
-    `
-    )
-    .eq('orders.customer_id', customerId)
-    .eq('orders.payment_status', 'PAID');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any).rpc('customer_top_products', {
+    p_customer_id: customerId,
+    p_limit: limit,
+  });
 
   if (error) {
     console.warn(`Could not fetch favorite products for customer ${customerId}:`, error);
     return [];
   }
 
-  // Aggregate quantities by product name
-  const productCountMap = new Map<string, { id: string; name: string; count: number }>();
-  for (const item of data || []) {
-    const pName = item.product_name;
-    const qty = Number(item.quantity) || 1;
-    const existing = productCountMap.get(pName);
-    if (existing) {
-      existing.count += qty;
-    } else {
-      productCountMap.set(pName, {
-        id: item.product_id || pName,
-        name: pName,
-        count: qty,
-      });
-    }
-  }
-
-  const sortedFavorites = Array.from(productCountMap.values())
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit)
-    .map((fav) => ({
-      id: fav.id,
-      name: fav.name,
-      orderCount: fav.count,
-    }));
-
-  return sortedFavorites;
+  return ((data ?? []) as Array<{ product_id: string | null; product_name: string; total_quantity: number }>).map(
+    (row, idx) => ({
+      id: row.product_id || `fav-${idx}`,
+      name: row.product_name,
+      orderCount: Number(row.total_quantity ?? 0),
+    })
+  );
 }
 
 export async function createCustomer(payload: {
@@ -288,6 +308,7 @@ export async function updateCustomer(
       name,
       phone,
       email,
+      notes,
       loyalty_tier,
       created_at,
       updated_at,
@@ -310,5 +331,21 @@ export async function deleteCustomer(id: string): Promise<void> {
   if (error) {
     console.error('Error deleting customer:', error);
     throw new Error(error.message || 'Gagal menghapus data pelanggan');
+  }
+}
+
+/**
+ * Update customer notes (max 300 chars). Uses authenticated client so column-level grants apply.
+ */
+export async function updateCustomerNotes(customerId: string, notes: string | null): Promise<void> {
+  const supabase = createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any)
+    .from('customers')
+    .update({ notes: notes?.trim() || null })
+    .eq('id', customerId);
+
+  if (error) {
+    throw new Error(error.message || 'Gagal menyimpan catatan pelanggan.');
   }
 }

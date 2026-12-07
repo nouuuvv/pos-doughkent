@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { useCan } from '@/context/user-context';
 import { useDashboardData } from '@/components/dashboard/use-dashboard-data';
 import { DashboardDateFilter } from '@/components/dashboard/dashboard-date-filter';
 import { DashboardKPICards } from '@/components/dashboard/dashboard-kpi-cards';
@@ -18,8 +20,18 @@ function formatTodayDate() {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const canViewDashboard = useCan('menu.dashboard');
   const { data, isLoading, error, dateRange, setDateRange, refetch } = useDashboardData();
   const [todayLabel] = React.useState(formatTodayDate);
+
+  React.useEffect(() => {
+    if (!canViewDashboard) {
+      router.replace('/pos?denied=dashboard');
+    }
+  }, [canViewDashboard, router]);
+
+  if (!canViewDashboard) return null;
 
   return (
     <div className="space-y-6">

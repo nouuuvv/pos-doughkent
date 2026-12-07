@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState } from 'react';
+import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -222,7 +223,8 @@ export function OperationalPreferencesSection({
                 type="submit"
                 variant="primary"
                 size="sm"
-                icon={isSubmitting ? 'progress_activity' : 'save'}
+                icon={<Save className="size-4" />}
+                isLoading={isSubmitting}
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'Menyimpan...' : 'Simpan Preferensi'}

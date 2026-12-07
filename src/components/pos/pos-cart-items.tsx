@@ -4,10 +4,11 @@ import * as React from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { Stepper } from '@/components/ui/stepper';
+import { notify } from '@/lib/notify';
 import { usePosCart } from './pos-cart-context';
 
 export function POSCartItems() {
-  const { state, setQuantity } = usePosCart();
+  const { state, add, setQuantity } = usePosCart();
   const cartItems = state.items;
 
   if (cartItems.length === 0) {
@@ -33,7 +34,20 @@ export function POSCartItems() {
             <Stepper
               value={quantity}
               min={0}
-              onChange={(next) => setQuantity(product.id, next)}
+              onChange={(next) => {
+                setQuantity(product.id, next);
+                if (next === 0) {
+                  notify.info(`${product.name} dihapus dari pesanan.`, {
+                    action: {
+                      label: 'Urungkan',
+                      onClick: () => {
+                        add(product);
+                        if (quantity > 1) setQuantity(product.id, quantity);
+                      },
+                    },
+                  });
+                }
+              }}
             />
           </div>
         </li>

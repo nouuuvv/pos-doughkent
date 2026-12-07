@@ -666,3 +666,12 @@ npm run lint
 ```
 
 
+
+
+---
+
+## Changelog v1.3.0 — Managed API Keys & Actionable Errors
+- **Autentikasi:** Kunci API terkelola (`pos_live_<32 bytes base64url>`) dibuat dan diputar oleh Owner melalui **Pengaturan > Integrasi** (`Authorization: Bearer <token>`). Kunci lama `.env` (`FINANCE_INTEGRATION_API_KEY` / `_PREVIOUS`) tetap didukung sebagai fallback selama `store_settings.integration_legacy_key_enabled = true`.
+- **Error Response:** Field `error.hint`, `error.docs_url`, dan `error.request_id` ditambahkan pada respons error JSON; header `X-Request-Id` selalu dikirim, dan `WWW-Authenticate: Bearer` dikirim pada 401. Jika `Accept` mengandung `text/html` pada error 401/403, server mengembalikan halaman HTML ramah (`noindex`) dengan tautan ke `/developer/finance`.
+- **Formula Keuangan:** Tidak berubah (`gross_sales`, `discount`, `net_sales`, `tax` sebagai liabilitas pajak, `total_paid`).
+- **Format Tanggal `from` / `to`:** Mendukung tanggal saja (`YYYY-MM-DD` → `00:00:00+07:00` WIB), datetime tanpa offset (diinterpretasikan deterministik sebagai WIB `+07:00`, bukan waktu lokal server), serta timestamp eksplisit (`Z`, `+07:00`, `+0700`, `+07`). Tanggal kalender mustahil (`2026-02-30`) ditolak dengan `error.details` dan `error.hint`.

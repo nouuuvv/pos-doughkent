@@ -44,6 +44,11 @@ let currentConfig: RateLimitConfig = { ...DEFAULT_CONFIG };
 // Map untuk melacak timestamps per key: key -> Array of timestamps (ms)
 const requestLog = new Map<string, number[]>();
 
+export function resetRateLimiter(): void {
+  requestLog.clear();
+  currentConfig = { ...DEFAULT_CONFIG };
+}
+
 // Pembersihan berkala memori setiap 5 menit
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
 let lastCleanup = Date.now();
@@ -75,9 +80,14 @@ export function generateRateLimitKey(identifier: string): string {
  */
 export function checkRateLimit(
   key: string,
-  now: number = Date.now()
+  nowOrOptions: number | { now?: number; maxRequests?: number } = Date.now()
 ): RateLimitResult {
-  const { maxRequests, windowMs } = currentConfig;
+  const now = typeof nowOrOptions === 'number' ? nowOrOptions : (nowOrOptions.now ?? Date.now());
+  const maxRequests =
+    typeof nowOrOptions === 'object' && typeof nowOrOptions.maxRequests === 'number'
+      ? nowOrOptions.maxRequests
+      : currentConfig.maxRequests;
+  const { windowMs } = currentConfig;
   cleanupExpiredEntries(now, windowMs);
 
   const windowStart = now - windowMs;

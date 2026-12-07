@@ -1,12 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle, RotateCcw, WifiOff, X } from 'lucide-react';
+import { AlertCircle, Check, Copy, RotateCcw, WifiOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Money } from '@/components/ui/money';
 import { Segmented } from '@/components/ui/segmented';
+import { useStoreSettings } from '@/context/store-settings-context';
+import { isSuspiciousCashAmount } from '@/lib/validation/pos';
 import {
   formatRupiah,
   parseRupiahInput,
@@ -57,7 +59,18 @@ export function POSPaymentModal({
   onClose,
   onConfirmPayment,
 }: POSPaymentModalProps) {
-  const [selectedMethod, setSelectedMethod] = React.useState<PaymentMethodType>('TUNAI');
+  const store = useStoreSettings();
+  const paymentConfig = store?.payment_config;
+  const enabledMethods = React.useMemo(() => {
+    if (!paymentConfig?.methods) return PAYMENT_METHODS;
+    const list = PAYMENT_METHODS.filter((m) => paymentConfig.methods[m.value]?.enabled !== false);
+    return list.length > 0 ? list : PAYMENT_METHODS;
+  }, [paymentConfig]);
+
+  const [selectedMethod, setSelectedMethod] = React.useState<PaymentMethodType>(
+    enabledMethods[0]?.value ?? 'TUNAI'
+  );
+  const [copiedAcc, setCopiedAcc] = React.useState<string | null>(null);
   const [rawCashReceived, setRawCashReceived] = React.useState<string>('');
   const [otherDescription, setOtherDescription] = React.useState<string>('');
 
@@ -185,7 +198,7 @@ export function POSPaymentModal({
         )}
 
         <Segmented
-          options={PAYMENT_METHODS}
+          options={enabledMethods}
           value={selectedMethod}
           onChange={setSelectedMethod}
           aria-label="Metode pembayaran"
@@ -256,23 +269,100 @@ export function POSPaymentModal({
                 <Money value={0} className="text-2xl font-bold text-ink-faint" />
               )}
             </div>
+            {isSuspiciousCashAmount(cashReceivedNumber, grandTotal) && (
+              <p className="text-xs font-medium text-warning">
+                Nominal sangat besar, periksa kembali
+              </p>
+            )}
           </div>
         )}
 
-        {selectedMethod !== 'TUNAI' && (
+        {selectedMethod === 'QRIS' && (
+          <div className="space-y-3">
+            {paymentConfig?.methods.QRIS.qris_image_url ? (
+              <div className="flex flex-col items-center gap-2 rounded-lg border border-line bg-surface p-4 text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={paymentConfig.methods.QRIS.qris_image_url}
+                  alt="QRIS Toko"
+                  width={240}
+                  height={240}
+                  className="size-60 rounded-lg object-contain"
+                />
+                {paymentConfig.methods.QRIS.merchant_name && (
+                  <p className="text-sm font-medium text-ink">
+                    {paymentConfig.methods.QRIS.merchant_name}
+                  </p>
+                )}
+                <Money value={grandTotal} className="text-base font-semibold text-ink" />
+              </div>
+            ) : (
+              <p className="rounded-lg border border-line bg-subtle p-4 text-sm text-ink-muted">
+                Pastikan dana sudah masuk sebelum konfirmasi
+              </p>
+            )}
+          </div>
+        )}
+
+        {selectedMethod === 'TRANSFER' && (
+          <div className="space-y-3">
+            {paymentConfig?.methods.TRANSFER.accounts &&
+            paymentConfig.methods.TRANSFER.accounts.length > 0 ? (
+              <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+                {paymentConfig.methods.TRANSFER.accounts.map((acc, idx) => (
+                  <li key={idx} className="flex items-center justify-between gap-3 p-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">
+                        {acc.bank_name} &middot;{' '}
+                        <span className="font-mono">{acc.account_number}</span>
+                      </p>
+                      <p className="text-xs text-ink-muted">{acc.account_holder}</p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={
+                        copiedAcc === acc.account_number ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )
+                      }
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(acc.account_number);
+                          setCopiedAcc(acc.account_number);
+                          setTimeout(() => setCopiedAcc(null), 2000);
+                        } catch {
+                          // Ignore clipboard error
+                        }
+                      }}
+                    >
+                      {copiedAcc === acc.account_number ? 'Tersalin' : 'Salin nomor'}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-lg border border-line bg-subtle p-4 text-sm text-ink-muted">
+                Pastikan dana sudah masuk sebelum konfirmasi
+              </p>
+            )}
+          </div>
+        )}
+
+        {selectedMethod === 'LAINNYA' && (
           <div className="space-y-3">
             <p className="rounded-lg border border-line bg-subtle p-4 text-sm text-ink-muted">
               Pastikan dana sudah masuk sebelum konfirmasi
             </p>
-            {selectedMethod === 'LAINNYA' && (
-              <Input
-                label="Keterangan metode pembayaran"
-                value={otherDescription}
-                onChange={(e) => setOtherDescription(e.target.value)}
-                placeholder="Voucher, e-wallet, atau lainnya"
-                className="h-11"
-              />
-            )}
+            <Input
+              label="Keterangan metode pembayaran"
+              value={otherDescription}
+              onChange={(e) => setOtherDescription(e.target.value)}
+              placeholder="Voucher, e-wallet, atau lainnya"
+              className="h-11"
+            />
           </div>
         )}
       </form>

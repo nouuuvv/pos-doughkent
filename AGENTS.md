@@ -11,3 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # Conventions
 
 UI work follows [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md): semantic tokens only (no legacy Material-3 names in new code), `src/components/ui` primitives, `lucide-react` for new icons, files under ~250 lines.
+
+# Definition of done
+
+Every task must run `npm run verify` (`lint` + `tsc` + unit tests + `e2e` walk-in + `snapshot:compare`) and paste its output. If any step cannot run or fails, report **NOT VERIFIED** and state why.

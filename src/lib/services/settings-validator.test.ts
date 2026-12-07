@@ -107,3 +107,44 @@ describe('Settings Validators Unit Tests', () => {
     });
   });
 });
+
+import { validateUsername, validatePaymentConfig } from './settings-validator.ts';
+
+describe('validateUsername & validatePaymentConfig', () => {
+  it('accepts valid lowercase username and null, rejects invalid', () => {
+    assert.equal(validateUsername(null).valid, true);
+    assert.equal(validateUsername('kasir.1_a').data, 'kasir.1_a');
+    assert.equal(validateUsername('ab').valid, false);
+    assert.equal(validateUsername('bad name!').valid, false);
+  });
+
+  it('accepts default payment_config shape and rejects missing method or bad account', () => {
+    const ok = validatePaymentConfig({
+      methods: {
+        TUNAI: { enabled: true },
+        QRIS: { enabled: true, qris_image_url: null, merchant_name: 'Puri Donuts' },
+        TRANSFER: {
+          enabled: true,
+          accounts: [{ bank_name: 'BCA', account_number: '123456', account_holder: 'Puri' }],
+        },
+        LAINNYA: { enabled: false },
+      },
+    });
+    assert.equal(ok.valid, true);
+    assert.equal(validatePaymentConfig({ methods: { TUNAI: { enabled: true } } }).valid, false);
+    assert.equal(
+      validatePaymentConfig({
+        methods: {
+          TUNAI: { enabled: true },
+          QRIS: { enabled: true, qris_image_url: null, merchant_name: null },
+          TRANSFER: {
+            enabled: true,
+            accounts: [{ bank_name: '', account_number: '1', account_holder: 'A' }],
+          },
+          LAINNYA: { enabled: true },
+        },
+      }).valid,
+      false
+    );
+  });
+});

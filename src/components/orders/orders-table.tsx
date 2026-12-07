@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { Order } from '@/types';
-import { PaymentStatusBadge } from '@/components/ui/badge';
+import { Badge, PaymentStatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,8 @@ import { Money } from '@/components/ui/money';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { fetchOrders, type TabCounts } from '@/lib/services/orders-service';
+import { listVoidRequestsAction } from '@/app/actions/order-void';
+import { useCan } from '@/context/user-context';
 import { OrderDetailDrawer } from './order-detail-drawer';
 
 type PaymentTabFilter = 'ALL' | 'PAID' | 'UNPAID';
@@ -37,8 +39,10 @@ function summarizeItems(order: Order) {
 }
 
 function OrdersTableContent() {
+  const canViewAllOrders = useCan('orders.view_all');
   const searchParams = useSearchParams();
   const initialPaymentParam = searchParams.get('payment') as PaymentTabFilter | null;
+  const deepLinkOrderId = searchParams.get('order');
 
   const [activeTab, setActiveTab] = React.useState<PaymentTabFilter>(initialPaymentParam || 'ALL');
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -54,7 +58,23 @@ function OrdersTableContent() {
   const [tabCounts, setTabCounts] = React.useState<TabCounts>({ ALL: 0, PAID: 0, UNPAID: 0 });
   const [reloadTick, setReloadTick] = React.useState(0);
 
-  const [selectedOrderId, setSelectedOrderId] = React.useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = React.useState<string | null>(deepLinkOrderId);
+  const [pendingVoidOrderIds, setPendingVoidOrderIds] = React.useState<Set<string>>(new Set());
+  const [prevDeepLink, setPrevDeepLink] = React.useState<string | null>(deepLinkOrderId);
+  if (deepLinkOrderId !== prevDeepLink) {
+    setPrevDeepLink(deepLinkOrderId);
+    if (deepLinkOrderId) setSelectedOrderId(deepLinkOrderId);
+  }
+
+  React.useEffect(() => {
+    let active = true;
+    void listVoidRequestsAction('PENDING').then((list) => {
+      if (active) setPendingVoidOrderIds(new Set(list.map((r) => r.orderId)));
+    });
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -111,7 +131,9 @@ function OrdersTableContent() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold text-ink">Transaksi</h1>
+      <h1 className="text-2xl font-semibold text-ink">
+        {canViewAllOrders ? 'Transaksi' : 'Transaksi Saya'}
+      </h1>
 
       <Segmented
         variant="tabs"
@@ -229,7 +251,12 @@ function OrdersTableContent() {
                       <Money value={order.totalAmount} />
                     </td>
                     <td className="px-4 whitespace-nowrap">
-                      <PaymentStatusBadge status={order.paymentStatus} />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <PaymentStatusBadge status={order.paymentStatus} />
+                        {pendingVoidOrderIds.has(order.id) && (
+                          <Badge tone="warning">Menunggu pembatalan</Badge>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

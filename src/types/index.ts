@@ -1,6 +1,10 @@
 export type ProductionStatus = 'PENDING' | 'IN_PRODUCTION' | 'READY' | 'COMPLETED';
-export type PaymentStatus = 'PAID' | 'UNPAID' | 'PARTIAL';
+export type PaymentStatus = 'PAID' | 'UNPAID' | 'PARTIAL' | 'VOID';
 export type LoyaltyTier = 'BRONZE' | 'SILVER' | 'GOLD';
+export type FulfillmentType = 'LANGSUNG' | 'PREORDER';
+export type HandoverType = 'ANTAR' | 'AMBIL';
+export type FulfillmentStatus = 'BARU' | 'DIPRODUKSI' | 'SIAP' | 'DIKIRIM' | 'SELESAI';
+export type OrderItemType = 'PRODUCT' | 'DELIVERY_FEE';
 
 export interface KPIStats {
   todayRevenue: {
@@ -30,6 +34,7 @@ export interface OrderItem {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  itemType?: OrderItemType;
 }
 
 export interface Order {
@@ -70,6 +75,13 @@ export interface Order {
   paidAt?: string;
   notes?: string;
   createdAt: string;
+  fulfillmentType?: FulfillmentType;
+  handoverType?: HandoverType | null;
+  scheduledAt?: string | null;
+  deliveryAddress?: string | null;
+  deliveryMapUrl?: string | null;
+  deliveryNote?: string | null;
+  fulfillmentStatus?: FulfillmentStatus;
 }
 
 export type ProductCategory = 'Signature' | 'Classic' | 'Box Sets' | 'Seasonal' | string;
@@ -105,11 +117,15 @@ export interface Customer {
   avatarUrl?: string;
   email: string;
   phoneWhatsApp: string;
+  address?: string | null;
   totalSpend: number;
   totalSpendFormatted: string;
   avgOrderValue?: number;
   avgOrderValueFormatted?: string;
   lastOrderDate: string;
+  lastOrderAt?: string | null;
+  createdAt?: string;
+  notes?: string | null;
   loyaltyTier: LoyaltyTier;
   orderCount: number;
   favoriteProducts?: CustomerFavoriteProduct[];

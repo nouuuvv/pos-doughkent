@@ -45,3 +45,21 @@ Old Material-3 names (`primary`, `on-surface`, `outline-variant`, …) are alias
 | `stepper.tsx` | `Stepper` | − qty + with 44px buttons |
 | `money.tsx` | `Money` | `formatRupiah` + `tabular-nums` |
 | `table.tsx`, `section-heading.tsx` | | Unchanged for now |
+
+## Toasts (`src/lib/notify.ts`)
+
+- Only `src/lib/notify.ts` may import `sonner`. All app code uses `notify.*` or `handleActionResult()`.
+- Field validation errors are always inline on the field, never toasts.
+- Toasts are for completed actions and failures not tied to a single field.
+- At most 2 toasts visible at once (`visibleToasts={2}`); same message deduplicated via `id`.
+- Copy: one short plain-Indonesian sentence, no technical terms, no raw error strings.
+- Position: `top-center` on `/pos` and mobile (`<768px`) so it never covers the Pay button or mobile cart bar; `bottom-right` on desktop elsewhere.
+
+
+## Mobile
+
+- **Breakpoints:** `< 768px` (`md`) uses the bottom tab bar (`MobileTabBar`) with a raised centered `Kasir` FAB; `md+` keeps the sidebar (`w-16` icon rail on tablet, `w-56` on desktop). Always use `h-dvh`, never `100vh`.
+- **Tab Bar Anatomy (`MobileTabBar`):** fixed bottom, `h-16` + `env(safe-area-inset-bottom)`, `bg-surface/95` with backdrop blur and `border-t border-line`. Items use 24px `lucide-react` icons (`strokeWidth` 1.75 inactive / 2 active), `text-xs` label, `min-h-12 min-w-12` tap targets, and a 2px top accent indicator when active. Hidden on `/pos`, `/login`, `/profile/pin-baru`, lock screen, and when `useKeyboardOpen()` is true.
+- **Raised Kasir FAB:** `h-14 min-w-28 px-5 rounded-full bg-accent text-white shadow-lg ring-4 ring-bg`, raised `-mt-4` above the bar, `active:scale-[0.97]`, rendered only when `menu.pos` is allowed.
+- **Safe Areas & `--bottom-nav-h`:** `MobileTabBar` sets `--bottom-nav-h: 4rem` while visible (`0px` otherwise). Main scroll containers add `pb-[calc(var(--bottom-nav-h,0px)+env(safe-area-inset-bottom)+1rem)]` so bottom content and sticky save bars never sit behind the tab bar.
+- **Top Bar & `AccountMenu`:** `h-14` mobile / `h-16` desktop. Mobile left shows logo mark + truncated store name (no hamburger). Right shows `NotificationBell` + 36px initials `AccountMenu` (bottom sheet on mobile, dropdown on `md+`) with `Profil Saya`, `Kunci Layar`, and `Keluar`. Email addresses are never shown in the top bar.

@@ -7,7 +7,7 @@ export type Json =
   | Json[];
 
 export type UserRole = 'owner' | 'manager' | 'cashier';
-export type PaymentStatus = 'PAID' | 'UNPAID';
+export type PaymentStatus = 'PAID' | 'UNPAID' | 'VOID';
 export type PaymentMethod = 'TUNAI' | 'QRIS' | 'TRANSFER' | 'LAINNYA';
 export type ProductCategory = 'Signature' | 'Classic' | 'Box Sets' | 'Seasonal' | 'Beverage';
 export type LoyaltyTier = 'BRONZE' | 'SILVER' | 'GOLD';
@@ -78,6 +78,10 @@ export interface Database {
           full_name: string;
           role: UserRole;
           avatar_url: string | null;
+          is_active: boolean;
+          has_password: boolean;
+          username: string | null;
+          phone: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -86,6 +90,9 @@ export interface Database {
           full_name: string;
           role?: UserRole;
           avatar_url?: string | null;
+          is_active?: boolean;
+          username?: string | null;
+          phone?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -94,6 +101,9 @@ export interface Database {
           full_name?: string;
           role?: UserRole;
           avatar_url?: string | null;
+          is_active?: boolean;
+          username?: string | null;
+          phone?: string | null;
           created_at?: string;
           updated_at?: string;
         };

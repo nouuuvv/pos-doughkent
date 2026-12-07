@@ -2,12 +2,19 @@
 
 import * as React from 'react';
 import { usePrintReceipt } from '@/components/receipt/print-receipt';
+import { useScreenLock } from '@/context/screen-lock-context';
+import { useUser } from '@/context/user-context';
+import { can } from '@/lib/auth/permissions';
+import { useStoreSettings } from '@/context/store-settings-context';
 import { POSHeader } from './pos-header';
 import { POSCatalog } from './pos-catalog';
-import { POSCart } from './pos-cart';
+import { POSCart, type PosOrderMode } from './pos-cart';
 import { POSMobileCartBar } from './pos-mobile-cart-bar';
 import { POSPaymentModal } from './pos-payment-modal';
 import { POSSuccessDialog } from './pos-success-dialog';
+import { POSPreorderSuccessDialog } from './pos-preorder-success-dialog';
+import { PreorderSheet } from './preorder-sheet';
+import { usePosPreorder } from './pos-preorder-state';
 import { PosCartProvider, usePosCart } from './pos-cart-context';
 import { usePosCheckout } from './use-pos-checkout';
 import { usePosData } from './use-pos-data';
@@ -24,11 +31,33 @@ export function POSView() {
 
 function POSScreen({ data }: { data: ReturnType<typeof usePosData> }) {
   const { products, isLoading, loadError, retry } = data;
+  const { role, permissions } = useUser();
+  const settings = useStoreSettings();
   const cart = usePosCart();
   const checkout = usePosCheckout();
   const { printReceipt } = usePrintReceipt();
+  const { setIdlePaused } = useScreenLock();
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [orderMode, setOrderMode] = React.useState<PosOrderMode>('LANGSUNG');
+  const [isPreorderSheetOpen, setIsPreorderSheetOpen] = React.useState(false);
+  const canPreorder = can(role, 'pos.preorder', permissions);
+  const preorder = usePosPreorder({
+    customers: data.customers,
+    selectedCustomerId: cart.state.customer.selectedCustomerId,
+    defaultDeliveryFee: settings?.preorder_config?.default_delivery_fee ?? 0,
+    cartItems: cart.state.items,
+    discountType: cart.state.discountType,
+    discountValue: cart.state.discountValue,
+    taxRate: cart.state.taxRate,
+    notes: cart.state.notes,
+    onSuccessResetCart: () => cart.clear(),
+  });
   const ready = !isLoading && !loadError;
+
+  React.useEffect(() => {
+    setIdlePaused(checkout.isPaymentModalOpen || checkout.isSubmitting);
+    return () => setIdlePaused(false);
+  }, [checkout.isPaymentModalOpen, checkout.isSubmitting, setIdlePaused]);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
@@ -51,8 +80,13 @@ function POSScreen({ data }: { data: ReturnType<typeof usePosData> }) {
 
           <aside className="hidden min-h-0 w-80 shrink-0 border-l border-line md:flex md:flex-col lg:w-96">
             <POSCart
-              isSubmitting={checkout.isSubmitting}
+              isSubmitting={orderMode === 'PREORDER' ? preorder.isSubmitting : checkout.isSubmitting}
               onProceedToPayment={checkout.proceedToPayment}
+              canPreorder={canPreorder}
+              orderMode={orderMode}
+              onOrderModeChange={setOrderMode}
+              preorderDraft={preorder.draft}
+              onOpenPreorderSheet={() => setIsPreorderSheetOpen(true)}
             />
           </aside>
         </div>
@@ -85,6 +119,24 @@ function POSScreen({ data }: { data: ReturnType<typeof usePosData> }) {
         onPrintReceipt={() => {
           if (checkout.lastConfirmedOrder) printReceipt(checkout.lastConfirmedOrder);
         }}
+      />
+
+      <PreorderSheet
+        open={isPreorderSheetOpen}
+        onClose={() => setIsPreorderSheetOpen(false)}
+        draft={preorder.draft}
+        errors={preorder.errors}
+        warnings={preorder.warnings}
+        isSubmitting={preorder.isSubmitting}
+        onDraftChange={preorder.updateDraft}
+        onCustomerSelected={preorder.prefillAddressForCustomer}
+        onSubmit={preorder.submitPreorder}
+      />
+
+      <POSPreorderSuccessDialog
+        order={preorder.savedOrder}
+        onNewOrder={preorder.startNewPreorder}
+        onPrintNota={(ord) => printReceipt(ord)}
       />
     </div>
   );

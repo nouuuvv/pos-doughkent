@@ -4,10 +4,14 @@ import * as React from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Product } from '@/types';
 import type { ProductCategory } from '@/types/database.types';
+import { useCan } from '@/context/user-context';
 import { createProduct, updateProduct } from '@/lib/services/products-service';
+import { notify } from '@/lib/notify';
+import { IMAGE_UPLOAD_PRESETS } from '@/lib/utils/image-upload';
 import { parseRupiahInput } from '@/lib/transaction-calculations';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { ImageUpload, deleteStorageObjectByUrl } from '@/components/ui/image-upload';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
@@ -33,6 +37,7 @@ export function AddProductModal({
   onSuccess,
   initialProduct,
 }: AddProductModalProps) {
+  const canManage = useCan('products.manage');
   const isEdit = Boolean(initialProduct);
   const nameRef = React.useRef<HTMLInputElement>(null);
 
@@ -103,15 +108,21 @@ export function AddProductModal({
     setIsSubmitting(true);
     try {
       if (isEdit && initialProduct) {
+        const previousImageUrl = initialProduct.imageUrl;
+        const nextImageUrl = imageUrl.trim() || null;
         const saved = await updateProduct(initialProduct.id, {
           name: name.trim(),
           category: resolvedCategory as ProductCategory,
           price: numPrice,
           description: description.trim() || null,
-          image_url: imageUrl.trim() || null,
+          image_url: nextImageUrl,
           is_available: isAvailable,
         });
+        if (previousImageUrl && previousImageUrl !== nextImageUrl) {
+          void deleteStorageObjectByUrl(previousImageUrl, IMAGE_UPLOAD_PRESETS.product.bucket);
+        }
         onSuccess?.(saved, 'edit');
+        notify.success('Produk diperbarui.');
       } else {
         const generatedSku = `PURI-${resolvedCategory.substring(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
         const saved = await createProduct({
@@ -124,6 +135,7 @@ export function AddProductModal({
           is_available: isAvailable,
         });
         onSuccess?.(saved, 'create');
+        notify.success('Produk ditambahkan.');
       }
       onClose();
     } catch (err: unknown) {
@@ -229,23 +241,17 @@ export function AddProductModal({
           <Input label="SKU" value={initialProduct.sku} readOnly disabled />
         )}
 
-        <div className="flex items-end gap-3">
-          <div className="flex-1">
-            <Input
-              label="URL Gambar (Opsional)"
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://..."
-            />
-          </div>
-          {imageUrl.trim() && (
-            <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-line bg-subtle">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imageUrl.trim()} alt="" className="size-full object-cover" />
-            </div>
-          )}
-        </div>
+        <ImageUpload
+          value={imageUrl.trim() || null}
+          onChange={(url) => setImageUrl(url ?? '')}
+          bucket={IMAGE_UPLOAD_PRESETS.product.bucket}
+          pathPrefix={IMAGE_UPLOAD_PRESETS.product.pathPrefix}
+          maxSidePx={IMAGE_UPLOAD_PRESETS.product.maxSidePx}
+          quality={IMAGE_UPLOAD_PRESETS.product.quality}
+          shape="square"
+          label="Gambar Produk"
+          disabled={!canManage || isSubmitting}
+        />
 
         <div className="border-t border-line pt-3">
           <button

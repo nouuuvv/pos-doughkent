@@ -270,3 +270,85 @@ export function validateReceiptConfigPayload(
     errorMessage: hasErrors ? 'Periksa kembali konfigurasi struk yang ditandai.' : undefined,
   };
 }
+
+export const USERNAME_REGEX = /^[a-z0-9._]{3,20}$/;
+
+export function validateUsername(raw: string | null | undefined): {
+  valid: boolean;
+  error?: string;
+  data?: string | null;
+} {
+  if (raw === null || raw === undefined || raw.trim() === '') {
+    return { valid: true, data: null };
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (!USERNAME_REGEX.test(normalized)) {
+    return {
+      valid: false,
+      error: 'Username harus 3–20 karakter huruf kecil, angka, titik, atau garis bawah.',
+    };
+  }
+  return { valid: true, data: normalized };
+}
+
+export function validatePaymentConfig(raw: unknown): {
+  valid: boolean;
+  error?: string;
+  data?: import('@/types/settings').PaymentConfig;
+} {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { valid: false, error: 'Konfigurasi pembayaran tidak valid.' };
+  }
+  const methods = (raw as { methods?: Record<string, unknown> }).methods;
+  if (!methods || typeof methods !== 'object') {
+    return { valid: false, error: 'Daftar metode pembayaran wajib ada.' };
+  }
+  const required = ['TUNAI', 'QRIS', 'TRANSFER', 'LAINNYA'] as const;
+  for (const key of required) {
+    const entry = methods[key] as { enabled?: unknown } | undefined;
+    if (!entry || typeof entry.enabled !== 'boolean') {
+      return { valid: false, error: `Status metode ${key} harus berupa boolean.` };
+    }
+  }
+  const qris = methods.QRIS as { enabled: boolean; qris_image_url?: unknown; merchant_name?: unknown };
+  const transfer = methods.TRANSFER as { enabled: boolean; accounts?: unknown };
+  const accounts = Array.isArray(transfer.accounts) ? transfer.accounts : [];
+  for (const acc of accounts) {
+    const a = acc as Record<string, unknown>;
+    if (
+      typeof a?.bank_name !== 'string' ||
+      !a.bank_name.trim() ||
+      typeof a?.account_number !== 'string' ||
+      !a.account_number.trim() ||
+      typeof a?.account_holder !== 'string' ||
+      !a.account_holder.trim()
+    ) {
+      return { valid: false, error: 'Setiap rekening transfer wajib memiliki nama bank, nomor, dan atas nama.' };
+    }
+  }
+  return {
+    valid: true,
+    data: {
+      methods: {
+        TUNAI: { enabled: (methods.TUNAI as { enabled: boolean }).enabled },
+        QRIS: {
+          enabled: qris.enabled,
+          qris_image_url: typeof qris.qris_image_url === 'string' && qris.qris_image_url.trim() ? qris.qris_image_url.trim() : null,
+          merchant_name: typeof qris.merchant_name === 'string' && qris.merchant_name.trim() ? qris.merchant_name.trim() : null,
+        },
+        TRANSFER: {
+          enabled: transfer.enabled,
+          accounts: accounts.map((acc) => {
+            const a = acc as Record<string, string>;
+            return {
+              bank_name: a.bank_name.trim(),
+              account_number: a.account_number.trim(),
+              account_holder: a.account_holder.trim(),
+            };
+          }),
+        },
+        LAINNYA: { enabled: (methods.LAINNYA as { enabled: boolean }).enabled },
+      },
+    },
+  };
+}

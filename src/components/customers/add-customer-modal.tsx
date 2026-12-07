@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Customer, LoyaltyTier } from '@/types';
 import { createCustomer, updateCustomer } from '@/lib/services/customers-service';
+import { notify } from '@/lib/notify';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,7 @@ export function AddCustomerModal({
           ? await updateCustomer(initialCustomer.id, payload)
           : await createCustomer(payload);
       onSuccess?.(saved, isEdit ? 'edit' : 'create');
+      notify.success(isEdit ? 'Pelanggan diperbarui.' : 'Pelanggan ditambahkan.');
       onClose();
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : 'Gagal menyimpan pelanggan.');

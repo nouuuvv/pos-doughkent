@@ -15,8 +15,15 @@ const VALID_PAYMENT_METHODS: Set<FinancePaymentMethod> = new Set([
   'SPLIT',
 ]);
 
-const MAX_CALENDAR_DAYS_WITHOUT_CURSOR = 31;
-const MAX_RANGE_MS_WITHOUT_CURSOR = MAX_CALENDAR_DAYS_WITHOUT_CURSOR * 24 * 60 * 60 * 1000;
+const MAX_SANITY_RANGE_DAYS = 365 * 5 + 2; // 5 years (incl. leap days)
+const MAX_SANITY_RANGE_MS = MAX_SANITY_RANGE_DAYS * 24 * 60 * 60 * 1000;
+
+export interface FinanceErrorDetail {
+  field: string;
+  received: string;
+  expected: string;
+  example: string;
+}
 
 export interface RawFinanceQueryParams {
   from?: string | null;
@@ -35,7 +42,23 @@ export type QueryValidationResult =
       isValid: false;
       errorCode: 'INVALID_PARAMETER' | 'INVALID_CURSOR';
       errorMessage: string;
+      errorHint: string;
+      errorDetails: FinanceErrorDetail[];
     };
+
+function trimReceived(val: string | null | undefined): string {
+  return (val ?? '').trim().slice(0, 64);
+}
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return (
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
 
 /**
  * Menghasilkan rentang tanggal default WIB:
@@ -59,27 +82,72 @@ export function getDefaultDateRangeWib(referenceDate: Date = new Date()): {
  */
 export function normalizeIsoDateParam(str: string): string {
   const trimmed = str.trim();
-  // Cocokkan spasi yang diikuti offset 2 digit atau 2 digit:2 digit di akhir string (e.g. " 07:00" -> "+07:00")
   return trimmed.replace(/\s+(\d{2}(:?\d{2})?)$/, '+$1');
 }
 
 /**
- * Validasi ketat format ISO 8601 untuk string timestamp.
+ * Parses and resolves accepted ISO 8601 date/datetime inputs deterministically:
+ * - YYYY-MM-DD => YYYY-MM-DDT00:00:00+07:00 (WIB), or start of next day when `inclusiveDateOnly: true`
+ * - Datetime without offset => interpreted as WIB (+07:00), never server-local
+ * - Datetime with explicit offset (Z, +07:00, +0700, +07) => preserved as normalized
+ * - Rejects impossible calendar dates (e.g. 2026-02-30)
  */
-function isValidIsoDateString(str: string): boolean {
-  if (typeof str !== 'string' || !str.trim()) return false;
+export function resolveIsoDateParam(
+  str: string,
+  options?: { inclusiveDateOnly?: boolean }
+): string | null {
+  if (typeof str !== 'string' || !str.trim()) return null;
   const normalized = normalizeIsoDateParam(str);
 
-  // Format ISO 8601 dengan komponen tanggal dan waktu
-  if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)?$/i.test(normalized)) {
-    return false;
+  // 1. Date-only: YYYY-MM-DD
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
+  if (dateOnly) {
+    const year = Number(dateOnly[1]);
+    const month = Number(dateOnly[2]);
+    const day = Number(dateOnly[3]);
+    if (!isValidCalendarDate(year, month, day)) return null;
+    if (options?.inclusiveDateOnly) {
+      return formatWibIso(year, month - 1, day + 1, 0, 0, 0);
+    }
+    return `${dateOnly[1]}-${dateOnly[2]}-${dateOnly[3]}T00:00:00+07:00`;
   }
-  const time = Date.parse(normalized);
-  return !Number.isNaN(time);
+
+  // 2. Datetime with optional seconds, ms, and timezone offset
+  const dtMatch =
+    /^(\d{4})-(\d{2})-(\d{2})([T\s])(\d{2}):(\d{2})(?::(\d{2}))?(\.\d+)?(Z|[+-]\d{2}(?::?\d{2})?)?$/i.exec(
+      normalized
+    );
+  if (!dtMatch) return null;
+
+  const year = Number(dtMatch[1]);
+  const month = Number(dtMatch[2]);
+  const day = Number(dtMatch[3]);
+  const hour = Number(dtMatch[5]);
+  const minute = Number(dtMatch[6]);
+  const second = dtMatch[7] !== undefined ? Number(dtMatch[7]) : 0;
+
+  if (!isValidCalendarDate(year, month, day)) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+
+  const hasOffset = Boolean(dtMatch[9]);
+  if (hasOffset) {
+    const parsedMs = Date.parse(normalized);
+    return Number.isNaN(parsedMs) ? null : normalized;
+  }
+
+  // Offset-less datetime: interpret deterministically as WIB (+07:00)
+  const secStr = dtMatch[7] ?? '00';
+  const msStr = dtMatch[8] ?? '';
+  const resolved = `${dtMatch[1]}-${dtMatch[2]}-${dtMatch[3]}T${dtMatch[5]}:${dtMatch[6]}:${secStr}${msStr}+07:00`;
+  const parsedMs = Date.parse(resolved);
+  return Number.isNaN(parsedMs) ? null : resolved;
 }
 
+const DATE_HINT =
+  'Gunakan format ISO 8601, mis. 2026-12-07 atau 2026-12-07T00:00:00+07:00 (tulis + sebagai %2B di URL, atau pakai Z).';
+
 /**
- * Memvalidasi seluruh query parameter request Revenue API sesuai Kontrak v1.2.0.
+ * Memvalidasi seluruh query parameter request Revenue API sesuai Kontrak v1.3.0.
  */
 export function validateRevenueQueryParams(
   rawParams: RawFinanceQueryParams,
@@ -91,28 +159,50 @@ export function validateRevenueQueryParams(
   let resolvedFrom = defaultFrom;
   if (rawParams.from !== undefined && rawParams.from !== null && rawParams.from.trim() !== '') {
     const rawFrom = rawParams.from.trim();
-    if (!isValidIsoDateString(rawFrom)) {
+    const resolved = resolveIsoDateParam(rawFrom);
+    if (!resolved) {
+      const received = trimReceived(rawFrom);
       return {
         isValid: false,
         errorCode: 'INVALID_PARAMETER',
-        errorMessage: "Parameter 'from' bukan format timestamp ISO 8601 yang valid.",
+        errorMessage: `Parameter 'from' tidak dikenali: '${received}'.`,
+        errorHint: DATE_HINT,
+        errorDetails: [
+          {
+            field: 'from',
+            received,
+            expected: 'Tanggal YYYY-MM-DD atau timestamp ISO 8601 (WIB/UTC)',
+            example: '2026-12-07 atau 2026-12-07T00:00:00+07:00',
+          },
+        ],
       };
     }
-    resolvedFrom = normalizeIsoDateParam(rawFrom);
+    resolvedFrom = resolved;
   }
 
-  // 2. Validasi parameter 'to'
+  // 2. Validasi parameter 'to' (date-only YYYY-MM-DD bersifat inklusif -> awal hari berikutnya WIB)
   let resolvedTo = defaultTo;
   if (rawParams.to !== undefined && rawParams.to !== null && rawParams.to.trim() !== '') {
     const rawTo = rawParams.to.trim();
-    if (!isValidIsoDateString(rawTo)) {
+    const resolved = resolveIsoDateParam(rawTo, { inclusiveDateOnly: true });
+    if (!resolved) {
+      const received = trimReceived(rawTo);
       return {
         isValid: false,
         errorCode: 'INVALID_PARAMETER',
-        errorMessage: "Parameter 'to' bukan format timestamp ISO 8601 yang valid.",
+        errorMessage: `Parameter 'to' tidak dikenali: '${received}'.`,
+        errorHint: DATE_HINT,
+        errorDetails: [
+          {
+            field: 'to',
+            received,
+            expected: 'Tanggal YYYY-MM-DD atau timestamp ISO 8601 (WIB/UTC)',
+            example: '2026-12-08 atau 2026-12-08T00:00:00+07:00',
+          },
+        ],
       };
     }
-    resolvedTo = normalizeIsoDateParam(rawTo);
+    resolvedTo = resolved;
   }
 
   // 3. Evaluasi Interval Half-Open [from, to)
@@ -124,6 +214,15 @@ export function validateRevenueQueryParams(
       isValid: false,
       errorCode: 'INVALID_PARAMETER',
       errorMessage: "Parameter 'from' harus mendahului atau sama dengan parameter 'to'.",
+      errorHint: "Pastikan tanggal 'from' lebih awal atau sama dengan 'to'.",
+      errorDetails: [
+        {
+          field: 'from',
+          received: trimReceived(rawParams.from ?? resolvedFrom),
+          expected: `<= ${resolvedTo}`,
+          example: 'from=2026-12-01&to=2026-12-07',
+        },
+      ],
     };
   }
 
@@ -137,18 +236,38 @@ export function validateRevenueQueryParams(
       return {
         isValid: false,
         errorCode: 'INVALID_CURSOR',
-        errorMessage: cursorResult.errorMessage || "Parameter 'cursor' tidak valid, rusak, atau tanda tangan HMAC tidak cocok.",
+        errorMessage:
+          cursorResult.errorMessage ||
+          "Parameter 'cursor' tidak valid, rusak, atau tanda tangan HMAC tidak cocok.",
+        errorHint: "Gunakan nilai 'pagination.next_cursor' persis seperti yang diterima dari respons sebelumnya.",
+        errorDetails: [
+          {
+            field: 'cursor',
+            received: trimReceived(rawParams.cursor),
+            expected: 'Signed cursor dari pagination.next_cursor',
+            example: 'pagination.next_cursor',
+          },
+        ],
       };
     }
     verifiedCursor = cursorResult.payload;
   }
 
-  // 5. Validasi batas maksimal rentang waktu tanpa kursor (31 hari kalender)
-  if (!verifiedCursor && !isEmptyRange && (toMs - fromMs > MAX_RANGE_MS_WITHOUT_CURSOR)) {
+  // 5. Batas kewajaran rentang waktu maksimal 5 tahun (pagination keyset aman untuk rentang lebar)
+  if (!isEmptyRange && toMs - fromMs > MAX_SANITY_RANGE_MS) {
     return {
       isValid: false,
       errorCode: 'INVALID_PARAMETER',
-      errorMessage: "Rentang waktu penarikan tanpa kursor dibatasi maksimal 31 hari kalender.",
+      errorMessage: 'Rentang waktu penarikan dibatasi maksimal 5 tahun.',
+      errorHint: 'Persempit rentang from..to menjadi maksimal 5 tahun.',
+      errorDetails: [
+        {
+          field: 'to',
+          received: trimReceived(rawParams.to ?? resolvedTo),
+          expected: 'Maksimal 5 tahun dari parameter from',
+          example: 'from=2026-01-01&to=2026-12-31',
+        },
+      ],
     };
   }
 
@@ -161,6 +280,15 @@ export function validateRevenueQueryParams(
         isValid: false,
         errorCode: 'INVALID_PARAMETER',
         errorMessage: "Parameter 'limit' harus berupa bilangan bulat antara 1 dan 100.",
+        errorHint: 'Masukkan angka bulat antara 1 hingga 100 untuk parameter limit.',
+        errorDetails: [
+          {
+            field: 'limit',
+            received: trimReceived(limitStr),
+            expected: 'Bilangan bulat 1..100',
+            example: '50',
+          },
+        ],
       };
     }
     resolvedLimit = parseInt(limitStr, 10);
@@ -169,19 +297,42 @@ export function validateRevenueQueryParams(
         isValid: false,
         errorCode: 'INVALID_PARAMETER',
         errorMessage: "Parameter 'limit' harus berada dalam rentang 1 hingga 100.",
+        errorHint: 'Gunakan nilai limit antara 1 hingga 100 (default 50).',
+        errorDetails: [
+          {
+            field: 'limit',
+            received: trimReceived(limitStr),
+            expected: 'Bilangan bulat 1..100',
+            example: '50',
+          },
+        ],
       };
     }
   }
 
   // 7. Validasi parameter 'payment_method'
   let resolvedMethod: FinancePaymentMethod = 'ALL';
-  if (rawParams.payment_method !== undefined && rawParams.payment_method !== null && rawParams.payment_method.trim() !== '') {
+  if (
+    rawParams.payment_method !== undefined &&
+    rawParams.payment_method !== null &&
+    rawParams.payment_method.trim() !== ''
+  ) {
     const upper = rawParams.payment_method.trim().toUpperCase() as FinancePaymentMethod;
     if (!VALID_PAYMENT_METHODS.has(upper)) {
       return {
         isValid: false,
         errorCode: 'INVALID_PARAMETER',
-        errorMessage: "Parameter 'payment_method' tidak valid. Nilai yang didukung: ALL, TUNAI, QRIS, TRANSFER, LAINNYA, SPLIT.",
+        errorMessage:
+          "Parameter 'payment_method' tidak valid. Nilai yang didukung: ALL, TUNAI, QRIS, TRANSFER, LAINNYA, SPLIT.",
+        errorHint: 'Pilih salah satu dari: ALL, TUNAI, QRIS, TRANSFER, LAINNYA, SPLIT.',
+        errorDetails: [
+          {
+            field: 'payment_method',
+            received: trimReceived(rawParams.payment_method),
+            expected: 'ALL | TUNAI | QRIS | TRANSFER | LAINNYA | SPLIT',
+            example: 'QRIS',
+          },
+        ],
       };
     }
     resolvedMethod = upper;

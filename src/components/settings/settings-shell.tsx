@@ -2,27 +2,43 @@
 
 import * as React from 'react';
 import {
+  Activity,
   ArrowLeft,
   ChevronRight,
   CreditCard,
+  KeyRound,
+  MessageCircle,
   Printer,
-  ShieldCheck,
   SlidersHorizontal,
   Store,
   Users,
 } from 'lucide-react';
+import { Segmented } from '@/components/ui/segmented';
 import { BusinessProfileSection } from '@/components/settings/business-profile-section';
 import { OperationalPreferencesSection } from '@/components/settings/operational-preferences-section';
 import { ReceiptSettingsSection } from '@/components/settings/receipt-settings-section';
+import { WhatsAppTemplatesSection } from '@/components/settings/whatsapp-templates-section';
 import { PaymentMethodsSection } from '@/components/settings/payment-methods-section';
 import { AccountAccessSection } from '@/components/settings/account-access-section';
+import { ActivityLogSection } from '@/components/settings/activity-log-section';
+import { IntegrationsSection } from '@/components/settings/integrations-section';
 import {
   StaffShiftSection,
   type StaffProfileItem,
 } from '@/components/settings/staff-shift-section';
-import type { StoreSettings } from '@/types/settings';
+import { usePinReset } from '@/context/pin-reset-context';
+import type { AuditLogEntry, StoreSettings } from '@/types/settings';
 
-type SettingsTabId = 'profile' | 'operational' | 'receipt' | 'payments' | 'account' | 'staff';
+type SettingsTabId =
+  | 'toko'
+  | 'struk'
+  | 'whatsapp'
+  | 'pembayaran'
+  | 'tim'
+  | 'preferensi'
+  | 'integrasi'
+  | 'aktivitas';
+type TeamSubTab = 'karyawan' | 'hak_akses';
 
 interface SettingsShellProps {
   initialSettings: StoreSettings | null;
@@ -34,19 +50,28 @@ interface SettingsShellProps {
   displayName: string;
   userEmail: string | null;
   staffList: StaffProfileItem[];
+  auditLogs?: AuditLogEntry[];
 }
 
-const CATEGORIES: Array<{
+const ALL_CATEGORIES: Array<{
   id: SettingsTabId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  ownerOnly?: boolean;
 }> = [
-  { id: 'profile', label: 'Profil Toko', icon: Store },
-  { id: 'operational', label: 'Preferensi Operasional', icon: SlidersHorizontal },
-  { id: 'receipt', label: 'Printer & Struk', icon: Printer },
-  { id: 'payments', label: 'Metode Pembayaran', icon: CreditCard },
-  { id: 'account', label: 'Akun & Hak Akses', icon: ShieldCheck },
-  { id: 'staff', label: 'Karyawan & Shift', icon: Users },
+  { id: 'toko', label: 'Toko', icon: Store },
+  { id: 'struk', label: 'Struk', icon: Printer },
+  { id: 'whatsapp', label: 'Pesan WhatsApp', icon: MessageCircle },
+  { id: 'pembayaran', label: 'Pembayaran', icon: CreditCard },
+  { id: 'tim', label: 'Tim', icon: Users },
+  { id: 'preferensi', label: 'Preferensi', icon: SlidersHorizontal },
+  { id: 'integrasi', label: 'Integrasi', icon: KeyRound, ownerOnly: true },
+  { id: 'aktivitas', label: 'Aktivitas', icon: Activity, ownerOnly: true },
+];
+
+const TEAM_TABS: readonly { value: TeamSubTab; label: string }[] = [
+  { value: 'karyawan', label: 'Karyawan' },
+  { value: 'hak_akses', label: 'Hak Akses' },
 ];
 
 export function SettingsShell({
@@ -59,12 +84,16 @@ export function SettingsShell({
   displayName,
   userEmail,
   staffList,
+  auditLogs = [],
 }: SettingsShellProps) {
-  const [activeTab, setActiveTab] = React.useState<SettingsTabId>('profile');
+  const [activeTab, setActiveTab] = React.useState<SettingsTabId>('toko');
+  const [teamTab, setTeamTab] = React.useState<TeamSubTab>('karyawan');
   const [mobileDetailOpen, setMobileDetailOpen] = React.useState(false);
   const [settings, setSettings] = React.useState<StoreSettings | null>(initialSettings);
+  const { requests: pinResetRequests } = usePinReset();
 
-  const activeCategory = CATEGORIES.find((c) => c.id === activeTab)!;
+  const visibleCategories = ALL_CATEGORIES.filter((c) => !c.ownerOnly || canEdit);
+  const activeCategory = visibleCategories.find((c) => c.id === activeTab) ?? visibleCategories[0];
 
   const handleSelect = (id: SettingsTabId) => {
     setActiveTab(id);
@@ -75,10 +104,10 @@ export function SettingsShell({
     <div className="flex flex-col gap-6 md:flex-row md:items-start">
       <nav
         aria-label="Kategori Pengaturan"
-        className={`w-full shrink-0 md:w-56 ${mobileDetailOpen ? 'hidden md:block' : 'block'}`}
+        className={`w-full shrink-0 md:w-52 ${mobileDetailOpen ? 'hidden md:block' : 'block'}`}
       >
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface md:divide-y-0 md:space-y-1 md:border-0 md:bg-transparent">
-          {CATEGORIES.map((category) => {
+          {visibleCategories.map((category) => {
             const Icon = category.icon;
             const isActive = activeTab === category.id;
             return (
@@ -95,6 +124,12 @@ export function SettingsShell({
                   <span className="flex items-center gap-2.5 truncate">
                     <Icon className="size-4 shrink-0" />
                     <span className="truncate">{category.label}</span>
+                    {category.id === 'tim' && pinResetRequests.length > 0 && (
+                      <span
+                        aria-label={`${pinResetRequests.length} permintaan reset PIN`}
+                        className="size-2 shrink-0 rounded-full bg-danger"
+                      />
+                    )}
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-ink-faint md:hidden" />
                 </button>
@@ -116,7 +151,7 @@ export function SettingsShell({
           </button>
         </div>
 
-        {activeTab === 'profile' && (
+        {activeTab === 'toko' && (
           <BusinessProfileSection
             initialSettings={settings}
             initialError={initialError}
@@ -124,15 +159,8 @@ export function SettingsShell({
             userRoleLabel={userRoleLabel}
           />
         )}
-        {activeTab === 'operational' && settings && (
-          <OperationalPreferencesSection
-            settings={settings}
-            canEdit={canEdit}
-            userRoleLabel={userRoleLabel}
-            onUpdated={setSettings}
-          />
-        )}
-        {activeTab === 'receipt' && settings && (
+
+        {activeTab === 'struk' && settings && (
           <ReceiptSettingsSection
             settings={settings}
             canEdit={canEdit}
@@ -140,18 +168,60 @@ export function SettingsShell({
             onUpdated={setSettings}
           />
         )}
-        {activeTab === 'payments' && <PaymentMethodsSection />}
-        {activeTab === 'account' && (
-          <AccountAccessSection
-            displayName={displayName}
-            email={userEmail}
-            roleLabel={userRoleLabel}
-            roleCode={userRoleCode}
+
+        {activeTab === 'whatsapp' && settings && (
+          <WhatsAppTemplatesSection
+            settings={settings}
+            canEdit={canEdit}
+            onUpdated={setSettings}
           />
         )}
-        {activeTab === 'staff' && (
-          <StaffShiftSection canViewStaff={canViewStaff} staffList={staffList} />
+
+        {activeTab === 'pembayaran' && (
+          <PaymentMethodsSection
+            initialConfig={settings?.payment_config}
+            canEdit={canEdit}
+            onUpdated={(next) =>
+              setSettings((prev) => (prev ? { ...prev, payment_config: next } : prev))
+            }
+          />
         )}
+
+        {activeTab === 'tim' && (
+          <div className="space-y-4">
+            {canEdit && (
+              <Segmented
+                variant="tabs"
+                options={TEAM_TABS}
+                value={teamTab}
+                onChange={setTeamTab}
+                aria-label="Bagian Tim"
+              />
+            )}
+            {!canEdit || teamTab === 'karyawan' ? (
+              <StaffShiftSection
+                canViewStaff={canViewStaff}
+                canManageStaff={canEdit}
+                staffList={staffList}
+              />
+            ) : (
+              <AccountAccessSection staffList={staffList} />
+            )}
+          </div>
+        )}
+
+        {activeTab === 'preferensi' && settings && (
+          <OperationalPreferencesSection
+            settings={settings}
+            canEdit={canEdit}
+            userRoleLabel={userRoleLabel}
+            onUpdated={setSettings}
+          />
+        )}
+
+        {activeTab === 'integrasi' && canEdit && <IntegrationsSection />}
+
+        {activeTab === 'aktivitas' && canEdit && <ActivityLogSection logs={auditLogs} />}
       </div>
     </div>
   );

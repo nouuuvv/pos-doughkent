@@ -6,17 +6,18 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { formatRupiah, type DiscountType } from '@/lib/transaction-calculations';
+import { useCan } from '@/context/user-context';
 import { usePosCart } from './pos-cart-context';
 import { POSCustomerSelector } from './pos-customer-selector';
 
-type ActiveDialog = 'customer' | 'discount' | 'tax' | 'notes' | 'pickup' | null;
+type ActiveDialog = 'customer' | 'discount' | 'tax' | 'notes' | null;
 
 const DISCOUNT_OPTIONS: readonly { value: DiscountType; label: string }[] = [
   { value: 'PERCENT', label: '% Persen' },
   { value: 'FIXED', label: 'Rp Nominal' },
 ];
 
-export function POSCartChips() {
+export function POSCartChips({ preorderMode = false }: { preorderMode?: boolean }) {
   const {
     state,
     totals,
@@ -25,11 +26,11 @@ export function POSCartChips() {
     setDiscountValue,
     setTaxRate,
     setNotes,
-    setPickupSchedule,
   } = usePosCart();
 
+  const canDiscount = useCan('pos.discount');
   const [active, setActive] = React.useState<ActiveDialog>(null);
-  const { discountType, discountValue, taxRate, notes, pickupSchedule } = state;
+  const { discountType, discountValue, taxRate, notes } = state;
 
   const isDefaultCustomer = customerDisplayName === 'Pelanggan Umum';
   const customerChip = isDefaultCustomer ? 'Pelanggan: Umum' : `Pelanggan: ${customerDisplayName}`;
@@ -43,10 +44,6 @@ export function POSCartChips() {
 
   const taxChip = taxRate > 0 ? `PPN ${taxRate}%` : 'PPN';
   const notesChip = notes.trim() ? 'Catatan ✓' : 'Catatan';
-  const pickupChip =
-    pickupSchedule.trim() && pickupSchedule !== 'Langsung di Tempat'
-      ? `Ambil: ${pickupSchedule.trim()}`
-      : 'Ambil: Langsung';
 
   const chipClass = (isSet: boolean) =>
     `inline-flex h-9 items-center rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 motion-reduce:transition-none ${
@@ -58,20 +55,24 @@ export function POSCartChips() {
   return (
     <>
       <div className="flex flex-wrap gap-2 py-2">
-        <button
-          type="button"
-          onClick={() => setActive('customer')}
-          className={chipClass(!isDefaultCustomer)}
-        >
-          {customerChip}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActive('discount')}
-          className={chipClass(discountValue > 0)}
-        >
-          {discountChip}
-        </button>
+        {!preorderMode && (
+          <button
+            type="button"
+            onClick={() => setActive('customer')}
+            className={chipClass(!isDefaultCustomer)}
+          >
+            {customerChip}
+          </button>
+        )}
+        {canDiscount && (
+          <button
+            type="button"
+            onClick={() => setActive('discount')}
+            className={chipClass(discountValue > 0)}
+          >
+            {discountChip}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setActive('tax')}
@@ -79,22 +80,15 @@ export function POSCartChips() {
         >
           {taxChip}
         </button>
-        <button
-          type="button"
-          onClick={() => setActive('notes')}
-          className={chipClass(Boolean(notes.trim()))}
-        >
-          {notesChip}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActive('pickup')}
-          className={chipClass(
-            Boolean(pickupSchedule.trim()) && pickupSchedule !== 'Langsung di Tempat'
-          )}
-        >
-          {pickupChip}
-        </button>
+        {!preorderMode && (
+          <button
+            type="button"
+            onClick={() => setActive('notes')}
+            className={chipClass(Boolean(notes.trim()))}
+          >
+            {notesChip}
+          </button>
+        )}
       </div>
 
       <Dialog
@@ -208,25 +202,6 @@ export function POSCartChips() {
         </div>
       </Dialog>
 
-      <Dialog
-        open={active === 'pickup'}
-        onClose={() => setActive(null)}
-        title="Jadwal Pengambilan"
-        size="sm"
-        footer={
-          <Button variant="primary" size="md" className="h-11" onClick={() => setActive(null)}>
-            Selesai
-          </Button>
-        }
-      >
-        <Input
-          label="Waktu pengambilan"
-          value={pickupSchedule}
-          onChange={(e) => setPickupSchedule(e.target.value)}
-          placeholder="Langsung di Tempat"
-          className="h-11"
-        />
-      </Dialog>
     </>
   );
 }

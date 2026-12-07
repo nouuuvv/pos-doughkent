@@ -3,8 +3,12 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useUser } from '@/context/user-context';
+import { can } from '@/lib/auth/permissions';
+import { MENU_ITEMS, type MenuKey } from '@/lib/auth/menu';
 import {
   BarChart3,
+  ClipboardList,
   LayoutDashboard,
   Package,
   ReceiptText,
@@ -13,14 +17,16 @@ import {
   Users,
 } from 'lucide-react';
 
-export const navItems = [
-  { label: 'Beranda', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Transaksi', href: '/orders', icon: ReceiptText },
-  { label: 'Pelanggan', href: '/customers', icon: Users },
-  { label: 'Produk', href: '/products', icon: Package },
-  { label: 'Laporan', href: '/reports', icon: BarChart3 },
-  { label: 'Pengaturan', href: '/settings', icon: Settings },
-] as const;
+const MENU_ICONS: Record<MenuKey, React.ComponentType<{ className?: string }>> = {
+  dashboard: LayoutDashboard,
+  pos: Store,
+  preorders: ClipboardList,
+  orders: ReceiptText,
+  customers: Users,
+  products: Package,
+  reports: BarChart3,
+  settings: Settings,
+};
 
 export interface SidebarProps {
   /** Force full 224px width (used inside the mobile drawer). */
@@ -30,6 +36,10 @@ export interface SidebarProps {
 
 export function Sidebar({ expanded = false, onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const { role, permissions } = useUser();
+  const visibleNavItems = MENU_ITEMS.filter(
+    (item) => !item.isPrimaryAction && can(role, item.permission, permissions)
+  );
   const widthClass = expanded ? 'w-56' : 'w-16 lg:w-56';
   const labelClass = expanded ? 'inline' : 'hidden lg:inline';
 
@@ -69,8 +79,8 @@ export function Sidebar({ expanded = false, onNavigate }: SidebarProps) {
         aria-label="Navigasi utama"
         className={`flex-1 space-y-1 overflow-y-auto py-3 ${expanded ? 'px-3' : 'px-2 lg:px-3'}`}
       >
-        {navItems.map((item) => {
-          const Icon = item.icon;
+        {visibleNavItems.map((item) => {
+          const Icon = MENU_ICONS[item.key];
           const isActive =
             pathname === item.href ||
             (item.href !== '/dashboard' && pathname?.startsWith(item.href)) ||

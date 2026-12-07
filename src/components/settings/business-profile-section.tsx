@@ -2,9 +2,12 @@
 
 import * as React from 'react';
 import { useState } from 'react';
+import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ImageUpload, deleteStorageObjectByUrl } from '@/components/ui/image-upload';
+import { IMAGE_UPLOAD_PRESETS } from '@/lib/utils/image-upload';
 import { Badge } from '@/components/ui/badge';
 import { updateBusinessProfileAction } from '@/app/actions/settings';
 import type { BusinessProfileFieldErrors } from '@/lib/services/settings-validator';
@@ -124,6 +127,7 @@ export function BusinessProfileSection({
       website: form.website || null,
     };
 
+    const previousLogoUrl = settings?.logo_url ?? null;
     try {
       const result = await updateBusinessProfileAction(payload);
       if (!result.success || !result.data) {
@@ -133,6 +137,9 @@ export function BusinessProfileSection({
           message: result.error || 'Gagal menyimpan perubahan profil bisnis.',
         });
         return;
+      }
+      if (previousLogoUrl && previousLogoUrl !== payload.logo_url) {
+        void deleteStorageObjectByUrl(previousLogoUrl, IMAGE_UPLOAD_PRESETS.logo.bucket);
       }
 
       setSettings(result.data);
@@ -253,22 +260,17 @@ export function BusinessProfileSection({
                 />
               </div>
 
-              <div className="space-y-1.5 md:col-span-2">
-                <label
-                  htmlFor="logo_url"
-                  className="block text-xs font-medium text-ink-muted"
-                >
-                  URL Logo Usaha
-                </label>
-                <Input
-                  id="logo_url"
-                  name="logo_url"
-                  type="url"
-                  value={form.logo_url}
-                  onChange={(e) => handleFieldChange('logo_url', e.target.value)}
-                  placeholder="https://..."
-                  error={fieldErrors.logo_url}
-                  disabled={isSubmitting}
+              <div className="md:col-span-2">
+                <ImageUpload
+                  value={form.logo_url || null}
+                  onChange={(url) => handleFieldChange('logo_url', url ?? '')}
+                  bucket={IMAGE_UPLOAD_PRESETS.logo.bucket}
+                  pathPrefix={IMAGE_UPLOAD_PRESETS.logo.pathPrefix}
+                  maxSidePx={IMAGE_UPLOAD_PRESETS.logo.maxSidePx}
+                  quality={IMAGE_UPLOAD_PRESETS.logo.quality}
+                  shape="square"
+                  label="Logo Toko"
+                  disabled={!canEdit || isSubmitting}
                 />
               </div>
 
@@ -385,7 +387,8 @@ export function BusinessProfileSection({
                 type="submit"
                 variant="primary"
                 size="sm"
-                icon={isSubmitting ? 'progress_activity' : 'save'}
+                icon={<Save className="size-4" />}
+                isLoading={isSubmitting}
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}

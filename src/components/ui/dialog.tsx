@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { Z_LAYERS } from '@/lib/ui/layers';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
 export type DialogSide = 'center' | 'right';
@@ -24,8 +26,10 @@ const sizeClasses: Record<DialogSize, string> = {
 };
 
 /**
- * Native <dialog> with content-driven height.
- * Below md it docks to the bottom up to 92dvh; on md+ it is centered up to calc(100dvh - 4rem).
+ * Portal-based accessible Dialog / Sheet primitive (no native <dialog>.showModal()).
+ * - Below md: bottom sheet (center) or full-height drawer (right)
+ * - md+: centered modal or 440px right sheet
+ * - Uses lighter backdrop (bg-black/30), rounded-xl, shadow-lg + ring-1 ring-black/5, p-6
  */
 export function Dialog({
   open,
@@ -37,61 +41,71 @@ export function Dialog({
   footer,
   className = '',
 }: DialogProps) {
-  const ref = React.useRef<HTMLDialogElement>(null);
-
-  React.useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   React.useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
 
-  const layoutClass =
-    side === 'right'
-      ? 'm-0 h-dvh max-h-none w-full max-w-none rounded-none md:ml-auto md:w-[440px] md:max-w-[440px] md:border-l md:border-line'
-      : `m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-lg md:m-auto md:max-h-[calc(100dvh-4rem)] md:w-full md:rounded-lg ${sizeClasses[size]}`;
-
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
         onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className={`bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/40 open:flex open:flex-col ${layoutClass} ${className}`}
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  const panelClasses =
+    side === 'right'
+      ? 'ml-auto h-dvh w-full max-w-none rounded-none md:w-[440px] md:max-w-[440px] md:rounded-l-xl md:border-l md:border-line'
+      : `mt-auto max-h-[92dvh] w-full rounded-t-xl md:my-auto md:max-h-[calc(100dvh-4rem)] md:rounded-xl ${sizeClasses[size]}`;
+
+  return createPortal(
+    <div
+      className={`fixed inset-0 ${Z_LAYERS.dialog} flex ${
+        side === 'right' ? 'justify-end' : 'items-end justify-center md:items-center md:p-4'
+      }`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-3">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup"
-          className="flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-subtle cursor-pointer"
-        >
-          <X className="size-5" />
-        </button>
-      </div>
-      <div className={`${side === 'right' ? 'flex-1 ' : ''}min-h-0 overflow-y-auto p-4`}>
-        {children}
-      </div>
-      {footer && (
-        <div className="flex shrink-0 justify-end gap-2 border-t border-line px-4 py-3">
-          {footer}
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/30 transition-opacity duration-150 motion-reduce:transition-none"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`relative z-10 flex flex-col bg-surface text-ink shadow-lg ring-1 ring-black/5 transition-all duration-150 motion-reduce:transition-none ${panelClasses} ${className}`}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 cursor-pointer"
+          >
+            <X className="size-5" />
+          </button>
         </div>
-      )}
-    </dialog>
+
+        <div className={`${side === 'right' ? 'flex-1 ' : ''}min-h-0 overflow-y-auto p-6`}>
+          {children}
+        </div>
+
+        {footer && (
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body
   );
 }

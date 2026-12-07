@@ -1,4 +1,9 @@
 import crypto from 'node:crypto';
+import {
+  buildApiKeyErrorHint,
+  hashApiKey,
+  type ApiKeyAuthFailureReason,
+} from './api-keys.ts';
 
 /**
  * Membandingkan dua token string secara constant-time menggunakan pola Double-Hash SHA-256.
@@ -76,5 +81,153 @@ export function validateFinanceApiKey(authHeader: string | null | undefined): Au
     statusCode: 401,
     errorCode: 'UNAUTHORIZED',
     errorMessage: 'Kredensial integrasi tidak valid.',
+  };
+}
+
+export interface ManagedKeyAuthCheckResult {
+  ok: boolean;
+  key_id?: string | null;
+  key_name?: string | null;
+  rate_limit?: number | null;
+  expires_at?: string | null;
+  reason?: ApiKeyAuthFailureReason | null;
+}
+
+export interface ValidateApiKeyOptions {
+  scope: string;
+  ip: string | null;
+  authenticateManagedKey?: (
+    keyHash: string,
+    ip: string | null,
+    scope: string
+  ) => Promise<ManagedKeyAuthCheckResult>;
+  isLegacyKeyEnabled?: () => Promise<boolean>;
+}
+
+export interface ValidateApiKeyResult {
+  isValid: boolean;
+  keyId: string | null;
+  keyName: string | null;
+  isLegacy?: boolean;
+  rateLimitPerMin: number;
+  statusCode?: number;
+  errorCode?: 'UNAUTHORIZED' | 'FORBIDDEN' | 'INTERNAL_SERVER_ERROR';
+  errorMessage?: string;
+  hint?: string;
+}
+
+/**
+ * Validates Bearer API Key against managed `api_keys` (via SHA-256 hash) first,
+ * falling back to legacy env key (`FINANCE_INTEGRATION_API_KEY` / `_PREVIOUS`)
+ * only when `integration_legacy_key_enabled` is true.
+ */
+export async function validateApiKey(
+  authHeader: string | null | undefined,
+  options: ValidateApiKeyOptions
+): Promise<ValidateApiKeyResult> {
+  if (!authHeader) {
+    const err = buildApiKeyErrorHint('missing_header');
+    return {
+      isValid: false,
+      keyId: null,
+      keyName: null,
+      rateLimitPerMin: 60,
+      statusCode: err.statusCode,
+      errorCode: err.errorCode as 'UNAUTHORIZED',
+      errorMessage: err.message,
+      hint: err.hint,
+    };
+  }
+
+  if (!authHeader.startsWith('Bearer ')) {
+    const err = buildApiKeyErrorHint('malformed_header');
+    return {
+      isValid: false,
+      keyId: null,
+      keyName: null,
+      rateLimitPerMin: 60,
+      statusCode: err.statusCode,
+      errorCode: err.errorCode as 'UNAUTHORIZED',
+      errorMessage: err.message,
+      hint: err.hint,
+    };
+  }
+
+  const providedToken = authHeader.slice(7).trim();
+  if (!providedToken) {
+    const err = buildApiKeyErrorHint('malformed_header');
+    return {
+      isValid: false,
+      keyId: null,
+      keyName: null,
+      rateLimitPerMin: 60,
+      statusCode: err.statusCode,
+      errorCode: err.errorCode as 'UNAUTHORIZED',
+      errorMessage: 'Token integrasi tidak boleh kosong.',
+      hint: err.hint,
+    };
+  }
+
+  const keyHash = hashApiKey(providedToken);
+
+  if (options.authenticateManagedKey) {
+    const managed = await options.authenticateManagedKey(keyHash, options.ip, options.scope);
+    if (managed.ok) {
+      return {
+        isValid: true,
+        keyId: managed.key_id ?? null,
+        keyName: managed.key_name ?? null,
+        isLegacy: false,
+        rateLimitPerMin: managed.rate_limit ?? 60,
+      };
+    }
+
+    if (managed.reason && managed.reason !== 'not_found') {
+      const err = buildApiKeyErrorHint(managed.reason, {
+        expiresAt: managed.expires_at,
+        requiredScope: options.scope,
+      });
+      return {
+        isValid: false,
+        keyId: managed.key_id ?? null,
+        keyName: null,
+        rateLimitPerMin: 60,
+        statusCode: err.statusCode,
+        errorCode: err.errorCode as 'UNAUTHORIZED' | 'FORBIDDEN',
+        errorMessage: err.message,
+        hint: err.hint,
+      };
+    }
+  }
+
+  // Fallback to legacy env key if enabled
+  const legacyEnabled = options.isLegacyKeyEnabled ? await options.isLegacyKeyEnabled() : true;
+  if (legacyEnabled) {
+    const activeKey = process.env.FINANCE_INTEGRATION_API_KEY;
+    const previousKey = process.env.FINANCE_INTEGRATION_API_KEY_PREVIOUS;
+    if (
+      (activeKey && safeTokenCompare(providedToken, activeKey)) ||
+      (previousKey && safeTokenCompare(providedToken, previousKey))
+    ) {
+      return {
+        isValid: true,
+        keyId: null,
+        keyName: 'Kunci lama (env)',
+        isLegacy: true,
+        rateLimitPerMin: 60,
+      };
+    }
+  }
+
+  const err = buildApiKeyErrorHint('not_found');
+  return {
+    isValid: false,
+    keyId: null,
+    keyName: null,
+    rateLimitPerMin: 60,
+    statusCode: err.statusCode,
+    errorCode: err.errorCode as 'UNAUTHORIZED',
+    errorMessage: err.message,
+    hint: err.hint,
   };
 }

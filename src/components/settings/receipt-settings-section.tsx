@@ -2,11 +2,13 @@
 
 import * as React from 'react';
 import { useState } from 'react';
+import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { updateReceiptConfigAction } from '@/app/actions/settings';
+import { notify } from '@/lib/notify';
 import type { ReceiptConfigFieldErrors } from '@/lib/services/settings-validator';
 import type { Order } from '@/types';
 import type { PaperSize, ReceiptConfig, StoreSettings } from '@/types/settings';
@@ -78,24 +80,15 @@ export function ReceiptSettingsSection({
       const result = await updateReceiptConfigAction(config);
       if (!result.success || !result.data) {
         setFieldErrors(result.fieldErrors ?? {});
-        setFeedback({
-          type: 'error',
-          message: result.error || 'Gagal menyimpan konfigurasi struk.',
-        });
+        notify.error(result.error || 'Gagal menyimpan konfigurasi struk.');
         return;
       }
 
       setConfig(result.data.receipt_config);
       onUpdated(result.data);
-      setFeedback({
-        type: 'success',
-        message: 'Konfigurasi struk kasir berhasil disimpan.',
-      });
+      notify.success('Pengaturan struk disimpan.');
     } catch {
-      setFeedback({
-        type: 'error',
-        message: 'Terjadi gangguan jaringan saat menyimpan konfigurasi struk.',
-      });
+      notify.error('Terjadi gangguan jaringan saat menyimpan konfigurasi struk.');
     } finally {
       setIsSubmitting(false);
     }
@@ -200,20 +193,31 @@ export function ReceiptSettingsSection({
                     | 'show_phone'
                     | 'show_cashier_name'
                     | 'show_customer_name';
+                  const checked = Boolean(config[key]);
                   return (
-                    <label
+                    <div
                       key={key}
-                      className="flex items-center justify-between px-3.5 py-2.5 text-sm text-ink cursor-pointer"
+                      className="flex items-center justify-between px-3.5 py-2.5 text-sm text-ink"
                     >
                       <span>{item.label}</span>
-                      <input
-                        type="checkbox"
-                        checked={config[key]}
-                        onChange={() => handleToggle(key)}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={checked}
+                        aria-label={item.label}
                         disabled={!canEdit || isSubmitting}
-                        className="h-4 w-4 accent-primary rounded"
-                      />
-                    </label>
+                        onClick={() => handleToggle(key)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 cursor-pointer ${
+                          checked ? 'bg-accent' : 'bg-line'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block size-4 transform rounded-full bg-white transition-transform ${
+                            checked ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -247,7 +251,7 @@ export function ReceiptSettingsSection({
                 htmlFor="footer_note"
                 className="block text-xs font-medium text-ink-muted"
               >
-                Catatan Kaki (Footer Note)
+                Catatan kaki
               </label>
               <Input
                 id="footer_note"
@@ -264,7 +268,8 @@ export function ReceiptSettingsSection({
                   type="submit"
                   variant="primary"
                   size="sm"
-                  icon={isSubmitting ? 'progress_activity' : 'save'}
+                  icon={<Save className="size-4" />}
+                  isLoading={isSubmitting}
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? 'Menyimpan...' : 'Simpan Konfigurasi Struk'}

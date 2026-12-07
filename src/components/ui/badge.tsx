@@ -50,6 +50,7 @@ const paymentStatus: Record<PaymentStatus, [BadgeTone, string]> = {
   PAID: ['success', 'Lunas'],
   UNPAID: ['danger', 'Belum Bayar'],
   PARTIAL: ['warning', 'Sebagian'],
+  VOID: ['danger', 'Batal'],
 };
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {

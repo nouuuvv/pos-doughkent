@@ -3,8 +3,9 @@
 import * as React from 'react';
 import { LayoutGrid, LayoutList, Plus, Search } from 'lucide-react';
 import { Product } from '@/types';
-import { useUser } from '@/context/user-context';
+import { useCan } from '@/context/user-context';
 import { fetchProducts, toggleProductAvailability } from '@/lib/services/products-service';
+import { notify } from '@/lib/notify';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -15,8 +16,7 @@ import { AddProductModal } from './add-product-modal';
 type ViewMode = 'list' | 'grid';
 
 export function ProductsCatalog() {
-  const { isOwner, isManager } = useUser();
-  const canManage = isOwner || isManager;
+  const canManage = useCan('products.manage');
 
   const [products, setProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -84,10 +84,12 @@ export function ProductsCatalog() {
     );
     try {
       await toggleProductAvailability(product.id, next);
+      notify.success(next ? 'Produk tersedia di kasir.' : 'Produk ditandai habis.');
     } catch {
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, isAvailable: !next } : p))
       );
+      notify.error('Gagal mengubah ketersediaan.');
     } finally {
       setTogglingId(null);
     }

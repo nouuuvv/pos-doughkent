@@ -1,6 +1,10 @@
+import crypto from 'node:crypto';
 import { type NextRequest, NextResponse } from 'next/server.js';
 import { getAdminClient } from '../../../../../lib/supabase/admin.ts';
-import { validateFinanceApiKey } from '../../../../../lib/finance-integration/auth.ts';
+import {
+  validateApiKey,
+  type ManagedKeyAuthCheckResult,
+} from '../../../../../lib/finance-integration/auth.ts';
 import {
   createSignedCursor,
   type BoundCursorPayload,
@@ -16,42 +20,158 @@ import type { FinanceRevenueResponse } from '../../../../../lib/finance-integrat
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-interface RouteHandlerDependencies {
+export interface RouteHandlerDependencies {
   // Opsi dependency injection khusus untuk pengujian terisolasi
   supabaseClient?: ReturnType<typeof getAdminClient>;
+  authenticateManagedKey?: (
+    keyHash: string,
+    ip: string | null,
+    scope: string
+  ) => Promise<ManagedKeyAuthCheckResult>;
+  isLegacyKeyEnabled?: () => Promise<boolean>;
+  logRequest?: (entry: {
+    keyId: string | null;
+    path: string;
+    statusCode: number;
+    errorCode: string | null;
+    errorDetail?: string | null;
+    ip: string | null;
+    durationMs: number;
+    requestId: string;
+  }) => Promise<void>;
 }
 
 /**
  * Core business handler untuk GET /api/integrations/finance/revenue
+ * Note: In-memory rate limiter is per-process; in multi-instance serverless deployments
+ * upgrade to Upstash/Redis for global per-key rate limiting.
  */
 export async function handleRevenueGetRequest(
   request: NextRequest,
   dependencies: RouteHandlerDependencies = {}
 ): Promise<NextResponse> {
+  const startedAt = Date.now();
+  const requestId = crypto.randomUUID();
   const authHeader = request.headers.get('authorization');
+  const acceptHeader = request.headers.get('accept');
+  const clientIp =
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    request.headers.get('x-real-ip')?.trim() ||
+    null;
 
-  // 1. Autentikasi Bearer API Key (Active & Previous Key Support)
-  const authResult = validateFinanceApiKey(authHeader);
+  const logEntry = async (
+    keyId: string | null,
+    statusCode: number,
+    errorCode: string | null,
+    errorDetail: string | null = null
+  ) => {
+    const durationMs = Math.max(0, Date.now() - startedAt);
+    if (dependencies.logRequest) {
+      await dependencies.logRequest({
+        keyId,
+        path: '/api/integrations/finance/revenue',
+        statusCode,
+        errorCode,
+        errorDetail,
+        ip: clientIp,
+        durationMs,
+        requestId,
+      });
+      return;
+    }
+    if (dependencies.supabaseClient) return;
+    try {
+      const admin = getAdminClient();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (admin.rpc as any)('log_api_request', {
+        p_key_id: keyId,
+        p_path: '/api/integrations/finance/revenue',
+        p_status_code: statusCode,
+        p_error_code: errorCode,
+        p_ip: clientIp,
+        p_duration_ms: durationMs,
+        p_request_id: requestId,
+        p_error_detail: errorDetail,
+      });
+    } catch {
+      // Never block API response on logging error
+    }
+  };
+
+  // 1. Autentikasi Managed API Key + Legacy Env Fallback
+  const authResult = await validateApiKey(authHeader, {
+    scope: 'revenue:read',
+    ip: clientIp,
+    authenticateManagedKey:
+      dependencies.authenticateManagedKey ??
+      (dependencies.supabaseClient
+        ? undefined
+        : async (keyHash, ip, scope) => {
+            try {
+              const admin = getAdminClient();
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const { data } = await (admin.rpc as any)('authenticate_api_key', {
+                p_key_hash: keyHash,
+                p_ip: ip,
+                p_scope: scope,
+              });
+              return (data as ManagedKeyAuthCheckResult) ?? { ok: false, reason: 'not_found' };
+            } catch {
+              return { ok: false, reason: 'not_found' };
+            }
+          }),
+    isLegacyKeyEnabled:
+      dependencies.isLegacyKeyEnabled ??
+      (dependencies.supabaseClient
+        ? async () => true
+        : async () => {
+            try {
+              const admin = getAdminClient();
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const { data } = await (admin.from('store_settings') as any)
+                .select('integration_legacy_key_enabled')
+                .limit(1)
+                .maybeSingle();
+              return data?.integration_legacy_key_enabled !== false;
+            } catch {
+              return true;
+            }
+          }),
+  });
+
   if (!authResult.isValid) {
+    const status = authResult.statusCode || 401;
+    const errCode = authResult.errorCode || 'UNAUTHORIZED';
+    await logEntry(authResult.keyId, status, errCode);
     return createFinanceErrorResponse(
-      authResult.errorCode || 'UNAUTHORIZED',
+      errCode,
       authResult.errorMessage || 'Autentikasi gagal.',
-      authResult.statusCode || 401
+      status,
+      undefined,
+      { hint: authResult.hint, requestId, acceptHeader }
     );
   }
 
-  // 2. Rate Limiting (60 requests per menit)
+  // 2. Per-Key Rate Limiting
   const rateLimitIdentifier =
-    authHeader || request.headers.get('x-forwarded-for') || 'default-client';
+    authResult.keyId || authHeader || clientIp || 'default-client';
   const rateLimitKey = generateRateLimitKey(rateLimitIdentifier);
-  const rateLimitResult = checkRateLimit(rateLimitKey);
+  const rateLimitResult = checkRateLimit(
+    rateLimitKey,
+    authResult.isLegacy ? undefined : { maxRequests: authResult.rateLimitPerMin }
+  );
 
   if (!rateLimitResult.isAllowed) {
+    await logEntry(authResult.keyId, 429, 'RATE_LIMIT_EXCEEDED');
     return createFinanceErrorResponse(
       'RATE_LIMIT_EXCEEDED',
-      'Jumlah request melebihi batas 60 request per menit. Silakan coba kembali sesaat lagi.',
+      `Jumlah request melebihi batas ${authResult.rateLimitPerMin} request per menit. Silakan coba kembali sesaat lagi.`,
       429,
-      rateLimitResult.headers
+      rateLimitResult.headers,
+      {
+        hint: 'Kurangi frekuensi polling atau tunggu hingga header Retry-After berakhir.',
+        requestId,
+      }
     );
   }
 
@@ -67,11 +187,26 @@ export async function handleRevenueGetRequest(
 
   const validationResult = validateRevenueQueryParams(rawParams);
   if (!validationResult.isValid) {
+    const sanitizedParams = JSON.stringify({
+      from: rawParams.from?.slice(0, 64) ?? null,
+      to: rawParams.to?.slice(0, 64) ?? null,
+      limit: rawParams.limit?.slice(0, 16) ?? null,
+      payment_method: rawParams.payment_method?.slice(0, 32) ?? null,
+    });
+    console.warn(
+      `[Finance Revenue API] request_id=${requestId} 400 ${validationResult.errorCode} params=${sanitizedParams}`
+    );
+    await logEntry(authResult.keyId, 400, validationResult.errorCode, sanitizedParams);
     return createFinanceErrorResponse(
       validationResult.errorCode,
       validationResult.errorMessage,
       400,
-      rateLimitResult.headers
+      rateLimitResult.headers,
+      {
+        hint: validationResult.errorHint,
+        details: validationResult.errorDetails,
+        requestId,
+      }
     );
   }
 
@@ -181,29 +316,39 @@ export async function handleRevenueGetRequest(
 
     if (error) {
       console.error(
-        '[Finance Revenue API] Database RPC error:',
+        `[Finance Revenue API] request_id=${requestId} Database RPC error:`,
         error.code,
         error.message
       );
+      await logEntry(authResult.keyId, 500, 'INTERNAL_SERVER_ERROR');
       return createFinanceErrorResponse(
         'INTERNAL_SERVER_ERROR',
         'Gagal memproses penarikan data pendapatan dari basis data.',
         500,
-        rateLimitResult.headers
+        rateLimitResult.headers,
+        {
+          hint: 'Kesalahan di server POS. Sebutkan request_id ini ke admin POS.',
+          requestId,
+        }
       );
     }
 
     rpcData = data;
   } catch (err: unknown) {
     console.error(
-      '[Finance Revenue API] Eksekusi RPC gagal:',
+      `[Finance Revenue API] request_id=${requestId} Eksekusi RPC gagal:`,
       err instanceof Error ? err.message : String(err)
     );
+    await logEntry(authResult.keyId, 500, 'INTERNAL_SERVER_ERROR');
     return createFinanceErrorResponse(
       'INTERNAL_SERVER_ERROR',
       'Terjadi kegagalan komunikasi dengan basis data.',
       500,
-      rateLimitResult.headers
+      rateLimitResult.headers,
+      {
+        hint: 'Kesalahan di server POS. Sebutkan request_id ini ke admin POS.',
+        requestId,
+      }
     );
   }
 
@@ -268,6 +413,9 @@ export async function handleRevenueGetRequest(
 
   const responseHeaders = new Headers(rateLimitResult.headers);
   responseHeaders.set('Content-Type', 'application/json; charset=utf-8');
+  responseHeaders.set('X-Request-Id', requestId);
+
+  await logEntry(authResult.keyId, 200, null);
 
   return NextResponse.json(finalResponse, {
     status: 200,

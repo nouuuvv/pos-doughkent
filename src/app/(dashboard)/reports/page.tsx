@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { ChevronDown, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { useCan } from '@/context/user-context';
 import { Button } from '@/components/ui/button';
 import { DashboardDateFilter } from '@/components/dashboard/dashboard-date-filter';
 import { DashboardErrorState } from '@/components/dashboard/dashboard-error-state';
@@ -14,9 +16,18 @@ import { ReportTransactionsTable } from '@/components/reports/report-transaction
 import { generateReportCsv, printReportPdf } from '@/lib/utils/report-export';
 
 export default function ReportsPage() {
+  const router = useRouter();
+  const canViewReports = useCan('menu.reports');
+  const canExport = useCan('reports.export');
   const { data: reportData, dateRange, setDateRange, isLoading, error, refetch } = useReportsData();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!canViewReports) {
+      router.replace('/pos?denied=laporan');
+    }
+  }, [canViewReports, router]);
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -35,6 +46,7 @@ export default function ReportsPage() {
   }, [menuOpen]);
 
   const isDisabled = isLoading || !reportData;
+  if (!canViewReports) return null;
 
   return (
     <div className="space-y-6">
@@ -42,15 +54,17 @@ export default function ReportsPage() {
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-2xl font-semibold text-ink">Laporan</h1>
           <div ref={menuRef} className="relative lg:hidden">
-            <Button
-              variant="secondary"
-              disabled={isDisabled}
-              icon={<Download className="size-4" />}
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              Ekspor
-              <ChevronDown className="size-4" />
-            </Button>
+            {canExport && (
+              <Button
+                variant="secondary"
+                disabled={isDisabled}
+                icon={<Download className="size-4" />}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                Ekspor
+                <ChevronDown className="size-4" />
+              </Button>
+            )}
             {menuOpen && reportData && (
               <ExportMenu
                 onPdf={() => {
@@ -73,15 +87,17 @@ export default function ReportsPage() {
             isLoading={isLoading}
           />
           <div ref={menuRef} className="relative hidden lg:block">
-            <Button
-              variant="secondary"
-              disabled={isDisabled}
-              icon={<Download className="size-4" />}
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              Ekspor
-              <ChevronDown className="size-4" />
-            </Button>
+            {canExport && (
+              <Button
+                variant="secondary"
+                disabled={isDisabled}
+                icon={<Download className="size-4" />}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                Ekspor
+                <ChevronDown className="size-4" />
+              </Button>
+            )}
             {menuOpen && reportData && (
               <ExportMenu
                 onPdf={() => {
