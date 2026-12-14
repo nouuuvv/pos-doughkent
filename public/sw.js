@@ -1,5 +1,5 @@
 /* Puri Donuts POS — Phase 1 Service Worker */
-const CACHE_NAME = 'puri-donuts-static-v1';
+const CACHE_NAME = 'puri-donuts-static-v2';
 const PRECACHE_URLS = [
   '/offline.html',
   '/icons/icon-192.png',

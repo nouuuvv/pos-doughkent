@@ -119,7 +119,7 @@ export function renderFriendlyHtmlAuthError(docsUrl: string, hint: string, reque
     main{max-width:460px;background:#fff;border:1px solid #e5e7e4;border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
     h1{font-size:18px;margin:0 0 8px}
     p{font-size:14px;color:#525854;line-height:1.5;margin:0 0 16px}
-    a{display:inline-block;background:#166534;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600}
+    a{display:inline-block;background:#2e2c29;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600}
     .meta{margin-top:16px;font-size:12px;color:#727874;font-family:monospace}
   </style>
 </head>

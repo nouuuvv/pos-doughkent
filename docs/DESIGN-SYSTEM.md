@@ -11,7 +11,7 @@ Small on purpose. Tokens live in `src/app/globals.css` (`@theme`), primitives in
 | `subtle` | #f2f2ee | Hover, inactive segments, skeletons |
 | `line` | #e2e2dc | All borders and dividers |
 | `ink` / `ink-muted` / `ink-faint` | #141615 / #5c615e / #8a8f8c | Text: primary / secondary / placeholder |
-| `accent` / `accent-hover` / `accent-soft` | #1f3a32 / #162b25 / #eaf0ed | Primary action, active nav |
+| `accent` / `accent-hover` / `accent-soft` | #2e2c29 / #1f1d1b / #efede8 | Primary action, active nav |
 | `success`, `warning`, `danger` (+ `-soft`) | | Status by meaning |
 
 Old Material-3 names (`primary`, `on-surface`, `outline-variant`, …) are aliases under "LEGACY" and must not be used in new code.
