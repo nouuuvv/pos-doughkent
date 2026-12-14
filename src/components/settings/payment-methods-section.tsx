@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useSaveMorph } from './use-morph-status';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -35,6 +36,7 @@ export function PaymentMethodsSection({
   const [saved, setSaved] = React.useState<PaymentConfig>(base);
   const [draft, setDraft] = React.useState<PaymentConfig>(base);
   const [saving, setSaving] = React.useState(false);
+  const saveMorph = useSaveMorph(saving);
   const [feedback, setFeedback] = React.useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -272,8 +274,14 @@ export function PaymentMethodsSection({
             <Button variant="secondary" size="sm" disabled={saving} onClick={() => setDraft(saved)}>
               Batal
             </Button>
-            <Button variant="primary" size="sm" isLoading={saving} onClick={handleSave}>
-              Simpan
+            <Button variant="primary" size="sm" isLoading={saving} onClick={handleSave} className="min-w-[96px]">
+              {saveMorph === 'loading'
+                ? 'Menyimpan...'
+                : saveMorph === 'success'
+                  ? 'Tersimpan'
+                  : saveMorph === 'error'
+                    ? 'Gagal'
+                    : 'Simpan'}
             </Button>
           </div>
         </div>

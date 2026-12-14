@@ -4,6 +4,7 @@ import * as React from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { DashboardSummaryMetrics } from '@/types/dashboard';
 import { Skeleton } from '@/components/ui/empty-state';
+import { RollingNumber } from '@/components/ui/rolling-number';
 
 export interface DashboardKPICardsProps {
   metrics: DashboardSummaryMetrics | null;
@@ -83,10 +84,16 @@ export function DashboardKPICards({ metrics, isLoading }: DashboardKPICardsProps
 
   return (
     <div className="grid grid-cols-1 divide-y divide-line rounded-lg border border-line bg-surface sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-      {cells.map((cell) => (
-        <div key={cell.id} className="p-4">
+      {cells.map((cell, idx) => (
+        <div
+          key={cell.id}
+          style={{ '--stagger-index': idx } as React.CSSProperties}
+          className="p-4 animate-stagger-in"
+        >
           <p className="text-xs font-medium text-ink-muted">{cell.label}</p>
-          <p className="mt-2 text-2xl font-semibold text-ink tabular-nums">{cell.value}</p>
+          <p className="mt-2 text-2xl font-semibold text-ink tabular-nums">
+            <RollingNumber value={cell.value} />
+          </p>
           <GrowthDelta growth={cell.growth} />
         </div>
       ))}

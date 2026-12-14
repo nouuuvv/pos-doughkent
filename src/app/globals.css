@@ -69,3 +69,94 @@ body {
     display: block !important;
   }
 }
+
+/* Restrained motion utilities (transform & opacity only) */
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes motion-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes motion-panel-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes motion-panel-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+
+@keyframes motion-sheet-right-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes motion-sheet-right-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(16px); }
+}
+
+@keyframes motion-stagger-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-dialog-backdrop-in {
+  animation: motion-fade-in 250ms ease-out forwards;
+}
+
+.animate-dialog-backdrop-out {
+  animation: motion-fade-out 150ms ease-in forwards;
+}
+
+.animate-dialog-panel-in {
+  animation: motion-panel-in 250ms ease-out forwards;
+}
+
+.animate-dialog-panel-out {
+  animation: motion-panel-out 150ms ease-in forwards;
+}
+
+.animate-sheet-right-in {
+  animation: motion-sheet-right-in 250ms ease-out forwards;
+}
+
+.animate-sheet-right-out {
+  animation: motion-sheet-right-out 150ms ease-in forwards;
+}
+
+.animate-stagger-in {
+  opacity: 0;
+  animation: motion-stagger-in 220ms ease-out forwards;
+  animation-delay: calc(var(--stagger-index, 0) * 40ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 90ms !important;
+    animation-duration: 90ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .animate-dialog-panel-in,
+  .animate-sheet-right-in,
+  .animate-stagger-in {
+    animation: motion-fade-in 90ms ease-out forwards !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .animate-dialog-panel-out,
+  .animate-sheet-right-out {
+    animation: motion-fade-out 90ms ease-in forwards !important;
+    transform: none !important;
+  }
+}

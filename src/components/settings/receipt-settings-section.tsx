@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useSaveMorph } from './use-morph-status';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -51,6 +52,7 @@ export function ReceiptSettingsSection({
 }: ReceiptSettingsSectionProps) {
   const [config, setConfig] = useState<ReceiptConfig>(settings.receipt_config);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const saveMorph = useSaveMorph(isSubmitting);
   const [fieldErrors, setFieldErrors] = useState<ReceiptConfigFieldErrors>({});
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
@@ -271,8 +273,15 @@ export function ReceiptSettingsSection({
                   icon={<Save className="size-4" />}
                   isLoading={isSubmitting}
                   disabled={isSubmitting}
+                  className="min-w-[180px]"
                 >
-                  {isSubmitting ? 'Menyimpan...' : 'Simpan Konfigurasi Struk'}
+                  {saveMorph === 'loading'
+                    ? 'Menyimpan...'
+                    : saveMorph === 'success'
+                      ? 'Tersimpan'
+                      : saveMorph === 'error'
+                        ? 'Gagal Menyimpan'
+                        : 'Simpan Konfigurasi Struk'}
                 </Button>
               </div>
             )}

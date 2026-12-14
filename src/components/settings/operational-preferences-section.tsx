@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useSaveMorph } from './use-morph-status';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -33,6 +34,7 @@ export function OperationalPreferencesSection({
 }: OperationalPreferencesSectionProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const saveMorph = useSaveMorph(isSubmitting);
   const [taxRate, setTaxRate] = useState<string>(String(settings.default_tax_rate));
   const [currencySymbol, setCurrencySymbol] = useState<string>(settings.currency_symbol);
   const [timezone, setTimezone] = useState<string>(settings.timezone);
@@ -226,8 +228,15 @@ export function OperationalPreferencesSection({
                 icon={<Save className="size-4" />}
                 isLoading={isSubmitting}
                 disabled={isSubmitting}
+                className="min-w-[148px]"
               >
-                {isSubmitting ? 'Menyimpan...' : 'Simpan Preferensi'}
+                {saveMorph === 'loading'
+                  ? 'Menyimpan...'
+                  : saveMorph === 'success'
+                    ? 'Tersimpan'
+                    : saveMorph === 'error'
+                      ? 'Gagal Menyimpan'
+                      : 'Simpan Preferensi'}
               </Button>
             </div>
           </form>

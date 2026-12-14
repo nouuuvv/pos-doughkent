@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useSaveMorph } from './use-morph-status';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -60,6 +61,7 @@ export function BusinessProfileSection({
   const [settings, setSettings] = useState<StoreSettings | null>(initialSettings);
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const saveMorph = useSaveMorph(isSubmitting);
   const [form, setForm] = useState<FormState>(() =>
     initialSettings
       ? toFormState(initialSettings)
@@ -390,8 +392,15 @@ export function BusinessProfileSection({
                 icon={<Save className="size-4" />}
                 isLoading={isSubmitting}
                 disabled={isSubmitting}
+                className="min-w-[148px]"
               >
-                {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
+                {saveMorph === 'loading'
+                  ? 'Menyimpan...'
+                  : saveMorph === 'success'
+                    ? 'Tersimpan'
+                    : saveMorph === 'error'
+                      ? 'Gagal Menyimpan'
+                      : 'Simpan Perubahan'}
               </Button>
             </div>
           </form>

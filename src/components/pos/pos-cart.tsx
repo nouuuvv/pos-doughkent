@@ -5,6 +5,7 @@ import { ChevronRight, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { formatRupiah } from '@/lib/transaction-calculations';
+import { RollingNumber } from '@/components/ui/rolling-number';
 import { usePosCart } from './pos-cart-context';
 import { POSCartItems } from './pos-cart-items';
 import { POSCartChips } from './pos-cart-chips';
@@ -170,7 +171,10 @@ export function POSCart({
         <div className="mb-3 border-t border-line pt-2">
           <div className="flex items-baseline justify-between">
             <span className="text-sm font-medium text-ink-muted">Total</span>
-            <Money value={displayTotal} className="text-3xl font-bold text-ink" />
+            <RollingNumber
+              value={formatRupiah(displayTotal)}
+              className="text-3xl font-bold text-ink"
+            />
           </div>
           {isPreorder && (
             <p className="mt-0.5 text-right text-xs text-ink-muted">

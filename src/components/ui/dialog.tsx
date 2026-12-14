@@ -41,6 +41,22 @@ export function Dialog({
   footer,
   className = '',
 }: DialogProps) {
+  const [mounted, setMounted] = React.useState(open);
+
+  if (open && !mounted) {
+    setMounted(true);
+  }
+
+  React.useEffect(() => {
+    if (open || !mounted) return;
+    const timer = window.setTimeout(() => {
+      setMounted(false);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [open, mounted]);
+
+  const isClosing = !open && mounted;
+
   React.useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -59,7 +75,17 @@ export function Dialog({
     };
   }, [open, onClose]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!mounted || typeof document === 'undefined') return null;
+
+  const backdropAnim = isClosing ? 'animate-dialog-backdrop-out' : 'animate-dialog-backdrop-in';
+  const panelAnim =
+    side === 'right'
+      ? isClosing
+        ? 'animate-sheet-right-out'
+        : 'animate-sheet-right-in'
+      : isClosing
+        ? 'animate-dialog-panel-out'
+        : 'animate-dialog-panel-in';
 
   const panelClasses =
     side === 'right'
@@ -75,13 +101,13 @@ export function Dialog({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-black/30 transition-opacity duration-150 motion-reduce:transition-none"
+        className={`fixed inset-0 bg-black/30 ${backdropAnim}`}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-10 flex flex-col bg-surface text-ink shadow-lg ring-1 ring-black/5 transition-all duration-150 motion-reduce:transition-none ${panelClasses} ${className}`}
+        className={`relative z-10 flex flex-col bg-surface text-ink shadow-lg ring-1 ring-black/5 ${panelAnim} ${panelClasses} ${className}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
           <h2 className="text-base font-semibold text-ink">{title}</h2>

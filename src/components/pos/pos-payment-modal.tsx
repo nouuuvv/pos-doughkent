@@ -140,6 +140,18 @@ export function POSPaymentModal({
       ? 'Selesaikan Pembayaran'
       : 'Konfirmasi Sudah Dibayar';
 
+  const prevSubmittingRef = React.useRef(isSubmitting);
+  const [showSuccess, setShowSuccess] = React.useState(false);
+
+  React.useEffect(() => {
+    if (prevSubmittingRef.current && !isSubmitting && isOpen && !isRetryable) {
+      setShowSuccess(true);
+      const timer = window.setTimeout(() => setShowSuccess(false), 900);
+      return () => window.clearTimeout(timer);
+    }
+    prevSubmittingRef.current = isSubmitting;
+  }, [isSubmitting, isOpen, isRetryable]);
+
   return (
     <Dialog
       open={isOpen}
@@ -157,9 +169,13 @@ export function POSPaymentModal({
           isLoading={isSubmitting}
           disabled={!canConfirm || isSubmitting}
           icon={isRetryable ? <RotateCcw className="size-4" /> : undefined}
-          className="h-12 w-full touch-manipulation"
+          className={`h-12 w-full touch-manipulation transition-colors duration-150 ${
+            showSuccess ? 'bg-emerald-600 border-emerald-600 hover:bg-emerald-600' : ''
+          }`}
         >
-          {confirmLabel}
+          <span className="inline-flex items-center justify-center min-w-[140px]">
+            {showSuccess ? 'Berhasil' : confirmLabel}
+          </span>
         </Button>
       }
     >

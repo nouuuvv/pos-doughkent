@@ -226,11 +226,14 @@ function OrdersTableContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line text-sm text-ink">
-                {orders.map((order) => (
+                {orders.map((order, idx) => (
                   <tr
                     key={order.id}
                     onClick={() => setSelectedOrderId(order.id)}
-                    className="h-[52px] cursor-pointer transition-colors hover:bg-subtle"
+                    style={idx < 8 ? ({ '--stagger-index': idx } as React.CSSProperties) : undefined}
+                    className={`h-[52px] cursor-pointer transition-colors hover:bg-subtle ${
+                      idx < 8 ? 'animate-stagger-in' : ''
+                    }`}
                   >
                     <td className="px-4 font-mono text-xs font-medium whitespace-nowrap">
                       {order.orderNumber}

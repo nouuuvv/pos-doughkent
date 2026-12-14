@@ -151,6 +151,10 @@ export function SettingsShell({
           </button>
         </div>
 
+        <div
+          key={activeTab}
+          className="animate-[motion-fade-in_150ms_ease-out_forwards] motion-reduce:animate-none"
+        >
         {activeTab === 'toko' && (
           <BusinessProfileSection
             initialSettings={settings}
@@ -222,6 +226,7 @@ export function SettingsShell({
         {activeTab === 'integrasi' && canEdit && <IntegrationsSection />}
 
         {activeTab === 'aktivitas' && canEdit && <ActivityLogSection logs={auditLogs} />}
+        </div>
       </div>
     </div>
   );

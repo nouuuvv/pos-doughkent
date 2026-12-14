@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useCopyMorph } from './use-morph-status';
 import {
   AlertTriangle,
   Copy,
@@ -148,6 +149,7 @@ export function IntegrationsSection() {
 
   const filteredLogs = errorsOnly ? logs.filter((l) => l.status_code >= 400) : logs;
   const keyNameById = new Map(keys.map((k) => [k.id, k.name]));
+  const { copiedKey, copy } = useCopyMorph();
 
   if (loading) {
     return <div className="h-40 animate-pulse rounded-xl bg-subtle" />;
@@ -206,11 +208,11 @@ export function IntegrationsSection() {
             size="sm"
             icon={<Copy className="size-3.5" />}
             onClick={() => {
-              void navigator.clipboard.writeText(guideUrl);
+              copy(guideUrl, 'guide');
               notify.success('Tautan panduan disalin.');
             }}
           >
-            Salin
+            {copiedKey === 'guide' ? 'Tersalin' : 'Salin'}
           </Button>
           <a
             href="/api/integrations/postman.json"
@@ -238,7 +240,7 @@ export function IntegrationsSection() {
           </div>
         ) : (
           <div className="divide-y divide-line rounded-xl border border-line bg-surface">
-            {keys.map((k) => {
+            {keys.map((k, idx) => {
               const isExpired = Boolean(k.expires_at && new Date(k.expires_at) <= new Date());
               const statusLabel =
                 k.status === 'REVOKED'
@@ -374,8 +376,12 @@ export function IntegrationsSection() {
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((l) => (
-                  <tr key={l.id}>
+                filteredLogs.map((l, idx) => (
+                  <tr
+                    key={l.id}
+                    style={idx < 8 ? ({ '--stagger-index': idx } as React.CSSProperties) : undefined}
+                    className={idx < 8 ? 'animate-stagger-in' : ''}
+                  >
                     <td className="px-3 py-2 text-ink-muted">
                       {new Date(l.at).toLocaleString('id-ID')}
                     </td>
@@ -504,11 +510,11 @@ export function IntegrationsSection() {
               size="sm"
               icon={<Copy className="size-3.5" />}
               onClick={() => {
-                if (revealedKey) void navigator.clipboard.writeText(revealedKey);
+                if (revealedKey) copy(revealedKey, 'revealed-key');
                 notify.success('Kunci API disalin.');
               }}
             >
-              Salin
+              {copiedKey === 'revealed-key' ? 'Tersalin' : 'Salin'}
             </Button>
             <Button
               type="button"
@@ -516,12 +522,12 @@ export function IntegrationsSection() {
               size="sm"
               onClick={() => {
                 if (revealedKey) {
-                  void navigator.clipboard.writeText(`POS_FINANCE_API_KEY="${revealedKey}"`);
+                  copy(`POS_FINANCE_API_KEY="${revealedKey}"`, 'env-snippet');
                 }
                 notify.success('Snippet .env disalin.');
               }}
             >
-              Salin .env snippet
+              {copiedKey === 'env-snippet' ? 'Tersalin' : 'Salin .env snippet'}
             </Button>
           </div>
         </div>
