@@ -75,7 +75,6 @@ export function ReceiptSettingsSection({
     if (!canEdit || isSubmitting) return;
 
     setIsSubmitting(true);
-    setFeedback(null);
     setFieldErrors({});
 
     try {
@@ -131,20 +130,6 @@ export function ReceiptSettingsSection({
         </CardHeader>
 
         <CardContent className="p-4 md:p-6">
-          {feedback && (
-            <div
-              role="status"
-              className={`mb-5 rounded-lg border px-4 py-3 text-sm flex items-start gap-2.5 ${
-                feedback.type === 'success'
-                  ? 'bg-subtle border-line text-ink'
-                  : 'bg-danger-soft/40 border-error/30 text-on-error-container'
-              }`}
-            >
-              
-              <span>{feedback.message}</span>
-            </div>
-          )}
-
           <form onSubmit={handleSave} className="space-y-5">
             {/* Ukuran Kertas */}
             <div className="space-y-2">

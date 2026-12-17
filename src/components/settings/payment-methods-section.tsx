@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { notify } from '@/lib/notify';
 import { useSaveMorph } from './use-morph-status';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -104,7 +105,6 @@ export function PaymentMethodsSection({
   const handleSave = async () => {
     if (!canEdit || !isDirty) return;
     setSaving(true);
-    setFeedback(null);
     const previousQris = saved.methods.QRIS.qris_image_url;
     try {
       const res = await updatePaymentConfigAction(draft);
@@ -130,19 +130,6 @@ export function PaymentMethodsSection({
           {!canEdit && <span className="text-xs text-ink-muted">Hanya owner yang dapat mengubah</span>}
         </CardHeader>
         <CardContent className="space-y-6">
-          {feedback && (
-            <p
-              role="status"
-              className={`rounded-lg border p-3 text-xs font-medium ${
-                feedback.type === 'ok'
-                  ? 'border-success/30 bg-success-soft text-success'
-                  : 'border-danger/30 bg-danger-soft text-danger'
-              }`}
-            >
-              {feedback.text}
-            </p>
-          )}
-
           {(
             [
               { key: 'TUNAI' as const, label: 'Tunai' },

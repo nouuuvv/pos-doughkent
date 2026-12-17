@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { notify } from '@/lib/notify';
 import { useSaveMorph } from './use-morph-status';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
@@ -134,10 +135,7 @@ export function BusinessProfileSection({
       const result = await updateBusinessProfileAction(payload);
       if (!result.success || !result.data) {
         setFieldErrors(result.fieldErrors ?? {});
-        setFeedback({
-          type: 'error',
-          message: result.error || 'Gagal menyimpan perubahan profil bisnis.',
-        });
+        notify.error(result.error || 'Gagal menyimpan perubahan profil bisnis.');
         return;
       }
       if (previousLogoUrl && previousLogoUrl !== payload.logo_url) {
@@ -147,15 +145,9 @@ export function BusinessProfileSection({
       setSettings(result.data);
       setForm(toFormState(result.data));
       setIsEditing(false);
-      setFeedback({
-        type: 'success',
-        message: 'Profil bisnis berhasil diperbarui.',
-      });
+      notify.success('Profil bisnis berhasil diperbarui.');
     } catch {
-      setFeedback({
-        type: 'error',
-        message: 'Terjadi gangguan jaringan saat menyimpan profil bisnis.',
-      });
+      notify.error('Terjadi gangguan jaringan saat menyimpan profil bisnis.');
     } finally {
       setIsSubmitting(false);
     }
@@ -208,20 +200,6 @@ export function BusinessProfileSection({
       </CardHeader>
 
       <CardContent className="p-4 md:p-6 space-y-5">
-        {feedback && (
-          <div
-            role="status"
-            className={`rounded-lg border px-4 py-3 text-sm flex items-start gap-2.5 ${
-              feedback.type === 'success'
-                ? 'bg-subtle border-line text-ink'
-                : 'bg-danger-soft/40 border-error/30 text-on-error-container'
-            }`}
-          >
-            
-            <span>{feedback.message}</span>
-          </div>
-        )}
-
         {isEditing ? (
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
