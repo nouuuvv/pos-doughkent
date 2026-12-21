@@ -2,9 +2,18 @@
 
 **Proyek Sumber (Producer):** Puri Donuts Operations Portal (POS)  
 **Proyek Konsumen (Consumer):** Puri Donuts Finance System  
-**Dokumen Versi:** 1.2.0 (Final Review & Implementation Blueprint Fase 5C.1)  
-**Tanggal:** 5 November 2026  
+**Dokumen Versi:** 1.3.0 (Managed API Keys, 5-Year Range, Server-Side Tax & Error Hints)  
+**Tanggal:** 22 Desember 2026  
 **Status Dokumen:** Kontrak Integrasi Final & Tervalidasi Source Code  
+
+### Changelog
+- **1.3.0 (22 Des 2026):**
+  - Batas rentang tanggal diperluas hingga **5 tahun** (menghapus batas 31 hari); parameter `to` berformat tanggal saja (`YYYY-MM-DD`) bersifat **inklusif**, sedangkan datetime ISO 8601 penuh tetap **half-open `[from, to)`**.
+  - Pajak (`tax_rate`) ditentukan sepenuhnya oleh server dari `store_settings` (`tax_enabled` + `default_tax_rate`); kasir tidak dapat mengubah tarif pajak per transaksi.
+  - Autentikasi menggunakan **Managed API Keys (`pos_live_...`)** yang dikelola dari **Settings > Integrasi** dengan dukungan *scopes*, *revoke/rotate*, dan *rate limit per key*.
+  - `summary` ditegaskan sebagai agregasi **per halaman (per batch)**, bukan keseluruhan rentang tanggal.
+  - Format respons error dilengkapi `hint`, `docs_url`, dan `request_id`.
+- **1.2.0 (5 Nov 2026):** Blueprint awal integrasi Revenue API Fase 5C.1.
 
 ---
 
@@ -56,7 +65,7 @@ Sistem Kasir POS (Puri Donuts Operations Portal) dan Sistem Finance merupakan du
 | Parameter | Tipe | Wajib / Opsional | Default | Keterangan |
 | :--- | :--- | :---: | :--- | :--- |
 | `from` | `string` (ISO 8601) | Opsional | Awal hari ini pukul 00:00:00 WIB | Batas awal rentang waktu transaksi (`orders.created_at`) inklusif: `created_at >= from`. |
-| `to` | `string` (ISO 8601) | Opsional | Awal hari esok pukul 00:00:00 WIB | Batas akhir rentang waktu transaksi eksklusif: `created_at < to` (Interval Half-Open). |
+| `to` | `string` (ISO 8601 / `YYYY-MM-DD`) | Opsional | Awal hari esok pukul 00:00:00 WIB | Jika berupa datetime ISO 8601 penuh: eksklusif (`created_at < to`, interval half-open). Jika berupa tanggal saja (`YYYY-MM-DD`): **inklusif** hingga akhir hari tersebut (`23:59:59.999` WIB / `< hari berikutnya 00:00:00 WIB`). |
 | `limit` | `integer` | Opsional | `50` | Jumlah maksimal transaksi per batch. Nilai valid: `1` s/d `100`. Nilai di luar rentang atau eksplisit `null` ditolak. |
 | `cursor` | `string` (Base64URL) | Opsional | `null` | Kursor posisi untuk *keyset pagination* deterministik berbasis tuple `(orders.created_at, orders.id)`. |
 | `payment_method` | `string` | Opsional | `ALL` | Filter opsional metode pembayaran: `ALL`, `TUNAI`, `QRIS`, `TRANSFER`, `LAINNYA`, atau `SPLIT`. |
@@ -78,7 +87,11 @@ Sistem Kasir POS (Puri Donuts Operations Portal) dan Sistem Finance merupakan du
   - `TUNAI`, `QRIS`, `TRANSFER`, `LAINNYA`: Menampilkan transaksi yang mengandung metode pembayaran tersebut (semantik *contains-method*; transaksi split yang memiliki metode terkait akan ikut ditampilkan).
   - `SPLIT`: Menampilkan secara eksklusif transaksi multi-pembayaran yang memiliki lebih dari satu metode pembayaran berbeda.
   - Nilai di luar daftar di atas ditolak dengan error `400 INVALID_PARAMETER`.
-- Rentang waktu maksimal satu kali penarikan kueri tanpa kursor dibatasi maksimal 31 hari kalender untuk menjaga stabilitas kueri database.
+- Rentang waktu maksimal satu kali penarikan kueri adalah **5 tahun** (tidak ada lagi batas 31 hari kalender). Untuk rentang besar, gunakan paginasi `cursor` + `limit` (`1..100`).
+- **Catatan `summary`:** Objek `summary` pada respons merupakan agregasi **per halaman (batch saat ini)**, bukan total seluruh rentang tanggal. Untuk total keseluruhan rentang, konsumen harus menjumlahkan seluruh halaman hingga `has_more = false`.
+- **Pajak Sisi Server:** `tax_rate` dan `tax_amount` pada setiap order dihitung otomatis oleh server dari `store_settings` (`tax_enabled` + `default_tax_rate`); kasir tidak dapat menimpa tarif pajak.
+- **Managed API Keys (`pos_live_...`):** Kunci integrasi dibuat dan dikelola dari **Settings > Integrasi** dengan format `pos_live_...`, mendukung *scopes* (`revenue:read`, `voids:read`), *revoke/rotate* instan, dan *rate limit* per key.
+- **Format Error:** Setiap respons error (`4xx`/`5xx`) menyertakan `error.code`, `error.message`, `error.hint`, `error.docs_url`, serta `request_id` untuk memudahkan troubleshooting.
 
 ---
 
