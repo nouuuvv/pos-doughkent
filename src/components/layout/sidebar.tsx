@@ -48,11 +48,11 @@ export function Sidebar({ expanded = false, onNavigate }: SidebarProps) {
       className={`flex h-full shrink-0 flex-col border-r border-line bg-surface select-none ${widthClass}`}
     >
       <div
-        className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-line ${
+        className={`flex h-14 md:h-16 shrink-0 items-center gap-2.5 border-b border-line ${
           expanded ? 'px-4' : 'justify-center px-2 lg:justify-start lg:px-4'
         }`}
       >
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-white">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-on-accent">
           PD
         </div>
         <span className={`truncate text-base font-semibold text-ink ${labelClass}`}>
@@ -66,7 +66,7 @@ export function Sidebar({ expanded = false, onNavigate }: SidebarProps) {
           onClick={onNavigate}
           title="Buka Kasir"
           aria-label="Buka Kasir"
-          className={`flex h-10 items-center gap-2 rounded-lg bg-accent text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
+          className={`flex h-10 items-center gap-2 rounded-lg bg-accent text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 ${
             expanded ? 'justify-center px-3' : 'justify-center px-0 lg:px-3'
           }`}
         >

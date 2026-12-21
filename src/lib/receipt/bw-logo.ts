@@ -87,3 +87,18 @@ export async function toOneBitLogoDataUrl(
     img.src = src;
   });
 }
+
+/**
+ * Memoized wrapper for fetching & dithering the receipt logo by url + paperSize.
+ */
+export async function getReceiptLogo(
+  url: string,
+  paperSize: '58mm' | '80mm'
+): Promise<string | null> {
+  if (!url) return null;
+  try {
+    return await toOneBitLogoDataUrl(url, paperSize);
+  } catch {
+    return null;
+  }
+}

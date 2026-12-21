@@ -85,7 +85,7 @@ export function MobileTabBar({ counts }: { counts?: MobileNavCounts }) {
             strokeWidth={isActive ? 2 : 1.75}
           />
           {item.badgeCount && item.badgeCount > 0 && (
-            <span className="absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+            <span className="absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-on-accent">
               {item.badgeCount > 99 ? '99+' : item.badgeCount}
             </span>
           )}
@@ -139,7 +139,7 @@ export function MobileTabBar({ counts }: { counts?: MobileNavCounts }) {
           {nav.fab && (
             <Link
               href={nav.fab.href}
-              className="-mt-4 mx-2 inline-flex h-14 min-w-28 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-lg ring-4 ring-bg transition-transform active:scale-[0.97] motion-reduce:transition-none"
+              className="-mt-4 mx-2 inline-flex h-14 min-w-28 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent shadow-lg ring-4 ring-bg transition-transform active:scale-[0.97] motion-reduce:transition-none"
             >
               <Store className="size-5" />
               <span>{nav.fab.label}</span>

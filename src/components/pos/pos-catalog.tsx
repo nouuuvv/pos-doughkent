@@ -71,7 +71,7 @@ export function POSCatalog({
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 md:p-4 md:pb-4">
         {filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-4">
             {filteredProducts.map((product) => (
               <POSProductCard
                 key={product.id}

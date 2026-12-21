@@ -4,7 +4,9 @@ import * as React from 'react';
 import type { SalesTrendPoint, DashboardDateRange } from '@/types/dashboard';
 import {
   normalizeSalesTrendInterval,
+  expandSingleDayToHourlyBaseline,
   formatChartDateLabel,
+  formatSalesTrendCaption,
 } from '@/lib/utils/sales-trend-normalizer';
 import { formatRupiah } from '@/lib/transaction-calculations';
 
@@ -21,10 +23,16 @@ export function SalesTrendChart({
 }: SalesTrendChartProps) {
   const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
 
+  const isHourly = dateRange.period === 'today' || dateRange.period === 'yesterday';
+
   // Normalisasi data agar mencakup semua tanggal dalam interval kalender yang dipilih
   const points = React.useMemo(() => {
-    return normalizeSalesTrendInterval(salesTrend, dateRange);
-  }, [salesTrend, dateRange]);
+    const daily = normalizeSalesTrendInterval(salesTrend, dateRange);
+    if (isHourly && daily.length === 1) {
+      return expandSingleDayToHourlyBaseline(daily[0], daily[0].date);
+    }
+    return daily;
+  }, [salesTrend, dateRange, isHourly]);
 
   const totalPeriodSales = React.useMemo(() => {
     return points.reduce((acc, p) => acc + p.sales, 0);
@@ -97,7 +105,7 @@ export function SalesTrendChart({
             </h3>
           </div>
           <p className="text-xs text-ink-muted mt-0.5 font-medium">
-            Periode: {dateRange.label} ({pointsCount} hari)
+            Periode: {formatSalesTrendCaption(dateRange.label, pointsCount, isHourly)}
           </p>
         </div>
 
@@ -130,8 +138,8 @@ export function SalesTrendChart({
             >
               <defs>
                 <linearGradient id="salesTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#553722" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#553722" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -145,7 +153,7 @@ export function SalesTrendChart({
                     y1={y}
                     x2={width - paddingX}
                     y2={y}
-                    stroke="#d4c3ba"
+                    stroke="var(--color-line)"
                     strokeOpacity="0.4"
                     strokeDasharray="4 4"
                   />
@@ -160,7 +168,7 @@ export function SalesTrendChart({
                 <path
                   d={linePath}
                   fill="none"
-                  stroke="#553722"
+                  stroke="var(--color-accent)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -182,7 +190,7 @@ export function SalesTrendChart({
                         y1={paddingY}
                         x2={cx}
                         y2={height - paddingY}
-                        stroke="#79573f"
+                        stroke="var(--color-ink-muted)"
                         strokeWidth="1.5"
                         strokeDasharray="3 3"
                       />
@@ -194,7 +202,7 @@ export function SalesTrendChart({
                         cx={cx}
                         cy={cy}
                         r="7"
-                        fill="#553722"
+                        fill="var(--color-accent)"
                         fillOpacity="0.18"
                       />
                     )}
@@ -204,8 +212,8 @@ export function SalesTrendChart({
                       cx={cx}
                       cy={cy}
                       r={isHovered ? '4.5' : pointsCount > 15 ? '2.5' : '3.5'}
-                      fill="#553722"
-                      stroke="#ffffff"
+                      fill="var(--color-accent)"
+                      stroke="var(--color-surface)"
                       strokeWidth="1.5"
                     />
 

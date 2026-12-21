@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTheme } from 'next-themes';
 import { Toaster, toast } from 'sonner';
 
 export interface NotifyAction {
@@ -98,6 +99,7 @@ export function AppToaster() {
     };
   }, []);
 
+  const { resolvedTheme } = useTheme();
   const position = pathname?.startsWith('/pos') || isMobile ? 'top-center' : 'bottom-right';
 
   return React.createElement(
@@ -110,6 +112,7 @@ export function AppToaster() {
     ),
     React.createElement(Toaster, {
       position,
+      theme: resolvedTheme === 'dark' ? 'dark' : 'light',
       visibleToasts: 2,
       closeButton: true,
       richColors: false,
@@ -121,7 +124,7 @@ export function AppToaster() {
           error: '[&_[data-icon]]:text-danger',
           warning: '[&_[data-icon]]:text-warning',
           info: '[&_[data-icon]]:text-accent',
-          actionButton: 'bg-accent text-white rounded-md px-2.5 py-1 text-xs font-medium',
+          actionButton: 'bg-accent text-on-accent rounded-md px-2.5 py-1 text-xs font-medium',
           closeButton: 'bg-surface border-line text-ink-muted hover:text-ink',
         },
       },

@@ -129,6 +129,8 @@ export default async function PublicReceiptPage({
     default_tax_rate: 0,
     currency_symbol: 'Rp',
     timezone: storeRow?.timezone || 'Asia/Jakarta',
+    loyalty_silver_min: 500000,
+    loyalty_gold_min: 2000000,
     receipt_config: {
       show_logo: receiptCfg.show_logo ?? true,
       show_address: receiptCfg.show_address ?? true,

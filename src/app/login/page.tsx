@@ -12,7 +12,7 @@ export default function LoginPage() {
     <div className="flex min-h-dvh w-full items-center justify-center bg-bg p-4">
       <div className="w-full max-w-sm rounded-lg border border-line bg-surface p-6 space-y-6">
         <div className="space-y-1 text-center">
-          <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-white">
+          <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-on-accent">
             PD
           </div>
           <h1 className="text-2xl font-semibold text-ink">Puri Donuts</h1>

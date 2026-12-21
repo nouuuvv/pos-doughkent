@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Crown, Medal } from 'lucide-react';
 import { ProductionStatus, PaymentStatus, LoyaltyTier } from '@/types';
 
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
@@ -60,7 +61,31 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
 
 const loyaltyLabel: Record<LoyaltyTier, string> = { GOLD: 'Gold', SILVER: 'Silver', BRONZE: 'Bronze' };
 
-// Tiers are not a status, so they stay neutral rather than borrowing status colors.
-export function LoyaltyBadge({ tier }: { tier: LoyaltyTier }) {
-  return <Badge>{loyaltyLabel[tier] ?? tier}</Badge>;
+const loyaltyStyles: Record<LoyaltyTier, string> = {
+  BRONZE: 'bg-tier-bronze-bg text-tier-bronze-fg border-tier-bronze-border',
+  SILVER: 'bg-tier-silver-bg text-tier-silver-fg border-tier-silver-border',
+  GOLD: 'bg-tier-gold-bg text-tier-gold-fg border-tier-gold-border',
+};
+
+export function LoyaltyBadge({
+  tier,
+  size = 'sm',
+}: {
+  tier: LoyaltyTier;
+  size?: 'sm' | 'md';
+}) {
+  const label = loyaltyLabel[tier] ?? tier;
+  const Icon = tier === 'GOLD' ? Crown : Medal;
+  const sizeClass = size === 'md' ? 'px-2.5 py-1 text-xs gap-1.5' : 'px-2 py-0.5 text-[11px] gap-1';
+  const iconClass = size === 'md' ? 'size-3.5' : 'size-3';
+
+  return (
+    <span
+      aria-label={`Tier ${label}`}
+      className={`inline-flex items-center rounded border font-medium leading-none whitespace-nowrap ${sizeClass} ${loyaltyStyles[tier] ?? 'bg-subtle text-ink-muted border-line'}`}
+    >
+      <Icon aria-hidden="true" className={`${iconClass} shrink-0`} />
+      <span>{label}</span>
+    </span>
+  );
 }

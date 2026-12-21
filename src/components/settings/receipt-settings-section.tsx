@@ -199,7 +199,7 @@ export function ReceiptSettingsSection({
                         }`}
                       >
                         <span
-                          className={`inline-block size-4 transform rounded-full bg-white transition-transform ${
+                          className={`inline-block size-4 transform rounded-full bg-on-accent transition-transform ${
                             checked ? 'translate-x-6' : 'translate-x-1'
                           }`}
                         />

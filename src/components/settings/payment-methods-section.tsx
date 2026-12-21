@@ -155,7 +155,7 @@ export function PaymentMethodsSection({
                     }`}
                   >
                     <span
-                      className={`inline-block size-4 rounded-full bg-white transition-transform ${
+                      className={`inline-block size-4 rounded-full bg-on-accent transition-transform ${
                         enabled ? 'translate-x-4' : 'translate-x-0.5'
                       }`}
                     />

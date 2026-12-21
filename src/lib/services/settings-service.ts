@@ -64,8 +64,11 @@ export function mapDatabaseStoreSettings(row: StoreSettingsRow): StoreSettings {
     website: row.website,
     receipt_config: normalizeReceiptConfig(row.receipt_config),
     default_tax_rate: Number(row.default_tax_rate) || 0,
+    tax_enabled: Boolean(row.tax_enabled),
     currency_symbol: row.currency_symbol || 'Rp',
     timezone: row.timezone || 'Asia/Jakarta',
+    loyalty_silver_min: Number(row.loyalty_silver_min) || 500000,
+    loyalty_gold_min: Number(row.loyalty_gold_min) || 2000000,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -105,8 +108,11 @@ export async function getStoreSettings(
       website: null,
       receipt_config: { ...DEFAULT_RECEIPT_CONFIG },
       default_tax_rate: 0,
+      tax_enabled: false,
       currency_symbol: 'Rp',
       timezone: 'Asia/Jakarta',
+      loyalty_silver_min: 500000,
+      loyalty_gold_min: 2000000,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -190,6 +196,9 @@ export async function updateOperationalPreferences(
   const supabase = customClient || createBrowserClient();
 
   const updateData: StoreSettingsUpdate = {};
+  if (payload.tax_enabled !== undefined) {
+    updateData.tax_enabled = Boolean(payload.tax_enabled);
+  }
   if (payload.default_tax_rate !== undefined) {
     if (payload.default_tax_rate < 0 || payload.default_tax_rate > 100) {
       throw new Error('Tarif pajak default harus berada dalam rentang 0% hingga 100%.');

@@ -179,6 +179,10 @@ export function validateOperationalPreferencesPayload(
   const fieldErrors: OperationalPreferencesFieldErrors = {};
   const sanitized: UpdateOperationalPreferencesPayload = {};
 
+  if (payload.tax_enabled !== undefined) {
+    sanitized.tax_enabled = Boolean(payload.tax_enabled);
+  }
+
   if (payload.default_tax_rate !== undefined) {
     const rate = Number(payload.default_tax_rate);
     if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
@@ -350,5 +354,43 @@ export function validatePaymentConfig(raw: unknown): {
         LAINNYA: { enabled: (methods.LAINNYA as { enabled: boolean }).enabled },
       },
     },
+  };
+}
+
+export type LoyaltyThresholdsFieldErrors = Partial<
+  Record<'loyalty_silver_min' | 'loyalty_gold_min', string>
+>;
+
+const MAX_LOYALTY_THRESHOLD = 1_000_000_000;
+
+export function validateLoyaltyThresholdsPayload(payload: {
+  loyalty_silver_min: unknown;
+  loyalty_gold_min: unknown;
+}): {
+  valid: boolean;
+  sanitized?: { loyalty_silver_min: number; loyalty_gold_min: number };
+  fieldErrors: LoyaltyThresholdsFieldErrors;
+  errorMessage?: string;
+} {
+  const fieldErrors: LoyaltyThresholdsFieldErrors = {};
+  const silver = Number(payload.loyalty_silver_min);
+  const gold = Number(payload.loyalty_gold_min);
+
+  if (!Number.isInteger(silver) || silver <= 0 || silver > MAX_LOYALTY_THRESHOLD) {
+    fieldErrors.loyalty_silver_min = `Batas Silver harus bilangan bulat antara 1 hingga ${MAX_LOYALTY_THRESHOLD.toLocaleString('id-ID')}.`;
+  }
+  if (!Number.isInteger(gold) || gold <= 0 || gold > MAX_LOYALTY_THRESHOLD) {
+    fieldErrors.loyalty_gold_min = `Batas Gold harus bilangan bulat antara 1 hingga ${MAX_LOYALTY_THRESHOLD.toLocaleString('id-ID')}.`;
+  }
+  if (!fieldErrors.loyalty_silver_min && !fieldErrors.loyalty_gold_min && gold <= silver) {
+    fieldErrors.loyalty_gold_min = 'Batas Gold harus lebih besar dari batas Silver.';
+  }
+
+  const hasErrors = Object.keys(fieldErrors).length > 0;
+  return {
+    valid: !hasErrors,
+    sanitized: hasErrors ? undefined : { loyalty_silver_min: silver, loyalty_gold_min: gold },
+    fieldErrors,
+    errorMessage: hasErrors ? 'Periksa kembali batas tier loyalitas yang ditandai.' : undefined,
   };
 }

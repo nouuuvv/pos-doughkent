@@ -1,14 +1,15 @@
+import type { LoyaltyThresholds } from '@/types/settings';
+
 /**
  * Customer loyalty tier thresholds and progress helper.
- * Source of truth: public.calculate_customer_loyalty_tier(uuid) in Supabase Postgres.
+ * Source of truth: public.loyalty_tier_for_spend(numeric) in Supabase Postgres.
  */
 export type LoyaltyTier = 'Bronze' | 'Silver' | 'Gold';
 
-export const TIERS: readonly { name: LoyaltyTier; minSpend: number }[] = [
-  { name: 'Bronze', minSpend: 0 },
-  { name: 'Silver', minSpend: 500_000 },
-  { name: 'Gold', minSpend: 2_000_000 },
-] as const;
+export const DEFAULT_LOYALTY_THRESHOLDS: LoyaltyThresholds = {
+  silverMin: 500_000,
+  goldMin: 2_000_000,
+};
 
 export interface NextTierProgress {
   current: LoyaltyTier;
@@ -17,10 +18,13 @@ export interface NextTierProgress {
   percent: number;
 }
 
-export function tierFromSpend(totalSpend: number): LoyaltyTier {
+export function tierFromSpend(
+  totalSpend: number,
+  thresholds: LoyaltyThresholds = DEFAULT_LOYALTY_THRESHOLDS
+): LoyaltyTier {
   const spend = Math.max(0, Number.isFinite(totalSpend) ? totalSpend : 0);
-  if (spend >= 2_000_000) return 'Gold';
-  if (spend >= 500_000) return 'Silver';
+  if (spend >= thresholds.goldMin) return 'Gold';
+  if (spend >= thresholds.silverMin) return 'Silver';
   return 'Bronze';
 }
 
@@ -37,11 +41,12 @@ function normalizeStoredTier(raw: string | null | undefined): LoyaltyTier {
  */
 export function getLoyaltyView(
   storedTier: string | null | undefined,
-  totalSpend: number
+  totalSpend: number,
+  thresholds: LoyaltyThresholds = DEFAULT_LOYALTY_THRESHOLDS
 ): NextTierProgress {
   const current = normalizeStoredTier(storedTier);
   const spend = Math.max(0, Number.isFinite(totalSpend) ? totalSpend : 0);
-  const computed = tierFromSpend(spend);
+  const computed = tierFromSpend(spend, thresholds);
 
   if (process.env.NODE_ENV === 'development' && computed !== current) {
     console.warn(
@@ -53,27 +58,72 @@ export function getLoyaltyView(
     return { current: 'Gold', next: null, remaining: 0, percent: 100 };
   }
   if (current === 'Silver') {
-    const remaining = Math.max(0, 2_000_000 - spend);
-    const percent = Math.min(100, Math.max(0, Math.round(((spend - 500_000) / 1_500_000) * 100)));
+    const span = Math.max(1, thresholds.goldMin - thresholds.silverMin);
+    const remaining = Math.max(0, thresholds.goldMin - spend);
+    const percent = Math.min(100, Math.max(0, Math.round(((spend - thresholds.silverMin) / span) * 100)));
     return { current: 'Silver', next: 'Gold', remaining, percent };
   }
-  const remaining = Math.max(0, 500_000 - spend);
-  const percent = Math.min(100, Math.max(0, Math.round((spend / 500_000) * 100)));
+  const silverSpan = Math.max(1, thresholds.silverMin);
+  const remaining = Math.max(0, thresholds.silverMin - spend);
+  const percent = Math.min(100, Math.max(0, Math.round((spend / silverSpan) * 100)));
   return { current: 'Bronze', next: 'Silver', remaining, percent };
 }
 
-export function getNextTierProgress(totalSpend: number): NextTierProgress {
+export function getNextTierProgress(
+  totalSpend: number,
+  thresholds: LoyaltyThresholds = DEFAULT_LOYALTY_THRESHOLDS
+): NextTierProgress {
   const spend = Math.max(0, Number.isFinite(totalSpend) ? totalSpend : 0);
 
-  if (spend >= 2_000_000) {
+  if (spend >= thresholds.goldMin) {
     return { current: 'Gold', next: null, remaining: 0, percent: 100 };
   }
-  if (spend >= 500_000) {
-    const remaining = 2_000_000 - spend;
-    const percent = Math.min(100, Math.max(0, Math.round(((spend - 500_000) / 1_500_000) * 100)));
+  if (spend >= thresholds.silverMin) {
+    const span = Math.max(1, thresholds.goldMin - thresholds.silverMin);
+    const remaining = thresholds.goldMin - spend;
+    const percent = Math.min(100, Math.max(0, Math.round(((spend - thresholds.silverMin) / span) * 100)));
     return { current: 'Silver', next: 'Gold', remaining, percent };
   }
-  const remaining = 500_000 - spend;
-  const percent = Math.min(100, Math.max(0, Math.round((spend / 500_000) * 100)));
+  const silverSpan = Math.max(1, thresholds.silverMin);
+  const remaining = thresholds.silverMin - spend;
+  const percent = Math.min(100, Math.max(0, Math.round((spend / silverSpan) * 100)));
   return { current: 'Bronze', next: 'Silver', remaining, percent };
+}
+
+export interface LoyaltyThresholdImpact {
+  movedUp: number;
+  movedDown: number;
+  unchanged: number;
+  total: number;
+}
+
+const TIER_RANK: Record<LoyaltyTier, number> = {
+  Bronze: 0,
+  Silver: 1,
+  Gold: 2,
+};
+
+export function countLoyaltyThresholdImpact(
+  spends: readonly number[],
+  oldThresholds: LoyaltyThresholds,
+  newThresholds: LoyaltyThresholds
+): LoyaltyThresholdImpact {
+  let movedUp = 0;
+  let movedDown = 0;
+  let unchanged = 0;
+
+  for (const spend of spends) {
+    const prevRank = TIER_RANK[tierFromSpend(spend, oldThresholds)];
+    const nextRank = TIER_RANK[tierFromSpend(spend, newThresholds)];
+    if (nextRank > prevRank) movedUp += 1;
+    else if (nextRank < prevRank) movedDown += 1;
+    else unchanged += 1;
+  }
+
+  return {
+    movedUp,
+    movedDown,
+    unchanged,
+    total: spends.length,
+  };
 }

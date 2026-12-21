@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import type { Customer, Product } from '@/types';
+import { useStoreSettings } from '@/context/store-settings-context';
 import type { DiscountType, CalculationResult } from '@/lib/transaction-calculations';
 import { calculateOrderTotals } from '@/lib/transaction-calculations';
 import { cartReducer, initialCartState, type CartAction, type CartState } from '@/lib/pos/cart-reducer';
@@ -38,7 +39,7 @@ function loadDraft(): CartState {
       },
       discountType: parsed.discountType === 'FIXED' ? 'FIXED' : 'PERCENT',
       discountValue: typeof parsed.discountValue === 'number' ? parsed.discountValue : 0,
-      taxRate: typeof parsed.taxRate === 'number' ? parsed.taxRate : 0,
+      taxRate: 0,
       notes: typeof parsed.notes === 'string' ? parsed.notes : '',
       pickupSchedule:
         typeof parsed.pickupSchedule === 'string'
@@ -108,15 +109,18 @@ export function PosCartProvider({ customers, children }: { customers: Customer[]
     dispatch(action);
   }, []);
 
+  const settings = useStoreSettings();
+  const effectiveTaxRate = settings?.tax_enabled ? settings.default_tax_rate : 0;
+
   const totals = React.useMemo(
     () =>
       calculateOrderTotals({
         items: state.items.map((item) => ({ unitPrice: item.product.price, quantity: item.quantity })),
         discountType: state.discountType,
         discountValue: state.discountValue,
-        taxRate: state.taxRate,
+        taxRate: effectiveTaxRate,
       }),
-    [state.items, state.discountType, state.discountValue, state.taxRate]
+    [state.items, state.discountType, state.discountValue, effectiveTaxRate]
   );
 
   const { selectedCustomerId, isCustom, customName } = state.customer;

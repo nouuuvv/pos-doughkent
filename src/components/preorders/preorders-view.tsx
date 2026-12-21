@@ -238,7 +238,7 @@ export function PreordersView() {
               onClick={() => setTab(t.key)}
               className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 tab === t.key
-                  ? 'bg-accent text-white'
+                  ? 'bg-accent text-on-accent'
                   : 'text-ink-muted hover:bg-subtle hover:text-ink'
               }`}
             >

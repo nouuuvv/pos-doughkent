@@ -27,7 +27,6 @@ export function AddCustomerModal({
   const [phone, setPhone] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [address, setAddress] = React.useState('');
-  const [loyaltyTier, setLoyaltyTier] = React.useState<LoyaltyTier>('BRONZE');
   const [notes, setNotes] = React.useState('');
   const [nameError, setNameError] = React.useState<string | undefined>();
   const [submitError, setSubmitError] = React.useState<string | null>(null);
@@ -49,7 +48,6 @@ export function AddCustomerModal({
       );
       setEmail(initialCustomer?.email ?? '');
       setAddress('');
-      setLoyaltyTier(initialCustomer?.loyaltyTier ?? 'BRONZE');
       setNotes('');
       setNameError(undefined);
       setSubmitError(null);
@@ -71,7 +69,6 @@ export function AddCustomerModal({
         phone: phone.trim() || null,
         email: email.trim() || null,
         address: address.trim() || null,
-        loyalty_tier: loyaltyTier,
         notes: notes.trim() || null,
       };
       const saved =
@@ -126,15 +123,6 @@ export function AddCustomerModal({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
-          <Select
-            label="Tier"
-            value={loyaltyTier}
-            onChange={(e) => setLoyaltyTier(e.target.value as LoyaltyTier)}
-          >
-            <option value="BRONZE">Bronze</option>
-            <option value="SILVER">Silver</option>
-            <option value="GOLD">Gold</option>
-          </Select>
         </div>
         <Input
           label="Email (Opsional)"

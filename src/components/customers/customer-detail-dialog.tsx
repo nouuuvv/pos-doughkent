@@ -13,6 +13,7 @@ import { useCan, useUser } from '@/context/user-context';
 import { useStoreSettings } from '@/context/store-settings-context';
 import { canAccessHref } from '@/lib/auth/menu';
 import { getLoyaltyView } from '@/lib/loyalty';
+import { useLoyaltyThresholds } from '@/hooks/use-loyalty-thresholds';
 import { formatRelativeDateId } from '@/lib/format/relative-time';
 import {
   buildWaLink,
@@ -52,6 +53,7 @@ export function CustomerDetailDialog({
   onSelectOrder,
   onNotesUpdated,
 }: CustomerDetailDialogProps) {
+  const thresholds = useLoyaltyThresholds();
   const { role, permissions } = useUser();
   const store = useStoreSettings();
   const canManage = useCan('customers.manage');
@@ -121,7 +123,7 @@ export function CustomerDetailDialog({
       ? store.whatsapp_templates.greet
       : DEFAULT_WHATSAPP_TEMPLATES.greet;
   const telHref = customer.phoneWhatsApp && customer.phoneWhatsApp !== '-' ? `tel:${customer.phoneWhatsApp}` : null;
-  const progress = getLoyaltyView(customer.loyaltyTier, customer.totalSpend);
+  const progress = getLoyaltyView(customer.loyaltyTier, customer.totalSpend, thresholds);
   const maxFavCount = Math.max(1, ...favorites.map((f) => f.orderCount));
 
   const openWaTemplate = async (body?: string) => {
@@ -178,7 +180,7 @@ export function CustomerDetailDialog({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate text-lg font-semibold text-ink">{customer.name}</h2>
-            <LoyaltyBadge tier={customer.loyaltyTier} />
+            <LoyaltyBadge tier={customer.loyaltyTier} size="md" />
           </div>
           <p className="text-sm text-ink-muted tabular-nums">{customer.phoneWhatsApp}</p>
           <p className="text-xs text-ink-faint">
@@ -255,7 +257,7 @@ export function CustomerDetailDialog({
         {canOpenPos && (
           <Link
             href={`/pos?customer=${customer.id}`}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
           >
             <ShoppingBag className="size-4" />
             Buat pesanan
@@ -298,12 +300,14 @@ export function CustomerDetailDialog({
           <span className="text-ink-muted">
             {progress.next
               ? `${formatRupiah(progress.remaining)} lagi menuju ${progress.next}`
-              : 'Level tertinggi'}
+              : 'Tier tertinggi'}
           </span>
         </div>
-        <div className="h-1 w-full overflow-hidden rounded-full bg-subtle">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
           <div
-            className="h-full rounded-full bg-accent transition-all"
+            className={`h-full rounded-full transition-all motion-reduce:transition-none ${
+              progress.next === 'Silver' ? 'bg-tier-silver-fg' : 'bg-tier-gold-fg'
+            }`}
             style={{ width: `${progress.percent}%` }}
           />
         </div>

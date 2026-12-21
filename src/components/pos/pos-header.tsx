@@ -9,6 +9,7 @@ import { canAccessHref, getHomeMenuItem } from '@/lib/auth/menu';
 import { useDismissibleLayer } from '@/lib/hooks/use-dismissible-layer';
 import { Z_LAYERS } from '@/lib/ui/layers';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { ThemeToggleButton } from '@/components/theme-toggle-button';
 
 export interface POSHeaderProps {
   searchQuery: string;
@@ -88,6 +89,7 @@ export function POSHeader({ searchQuery, onSearchChange }: POSHeaderProps) {
         )}
       </div>
 
+      <ThemeToggleButton />
       <NotificationBell />
 
       <button

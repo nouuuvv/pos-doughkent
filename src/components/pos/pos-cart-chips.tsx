@@ -73,13 +73,6 @@ export function POSCartChips({ preorderMode = false }: { preorderMode?: boolean 
             {discountChip}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setActive('tax')}
-          className={chipClass(taxRate > 0)}
-        >
-          {taxChip}
-        </button>
         {!preorderMode && (
           <button
             type="button"
@@ -139,38 +132,6 @@ export function POSCartChips({ preorderMode = false }: { preorderMode?: boolean 
           {totals.discountAmount > 0 && (
             <p className="text-sm font-medium text-success tabular-nums">
               Potongan: -{totals.discountAmountFormatted}
-            </p>
-          )}
-        </div>
-      </Dialog>
-
-      <Dialog
-        open={active === 'tax'}
-        onClose={() => setActive(null)}
-        title="PPN"
-        size="sm"
-        footer={
-          <Button variant="primary" size="md" className="h-11" onClick={() => setActive(null)}>
-            Selesai
-          </Button>
-        }
-      >
-        <div className="space-y-4">
-          <Input
-            label="Tarif PPN (%)"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={100}
-            step={0.5}
-            value={taxRate || ''}
-            onChange={(e) => setTaxRate(Math.max(0, Number(e.target.value) || 0))}
-            placeholder="0"
-            className="h-11"
-          />
-          {totals.taxAmount > 0 && (
-            <p className="text-sm text-ink-muted tabular-nums">
-              PPN: +{totals.taxAmountFormatted}
             </p>
           )}
         </div>

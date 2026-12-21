@@ -245,8 +245,8 @@ export function ReportSalesChart({
             >
               <defs>
                 <linearGradient id="reportTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#553722" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#553722" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -260,7 +260,7 @@ export function ReportSalesChart({
                     y1={y}
                     x2={width - paddingX}
                     y2={y}
-                    stroke="#d4c3ba"
+                    stroke="var(--color-line)"
                     strokeOpacity="0.35"
                     strokeDasharray="4 4"
                   />
@@ -275,7 +275,7 @@ export function ReportSalesChart({
                 <path
                   d={linePath}
                   fill="none"
-                  stroke="#553722"
+                  stroke="var(--color-accent)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -296,20 +296,20 @@ export function ReportSalesChart({
                         y1={paddingY}
                         x2={cx}
                         y2={height - paddingY}
-                        stroke="#79573f"
+                        stroke="var(--color-ink-muted)"
                         strokeWidth="1.5"
                         strokeDasharray="3 3"
                       />
                     )}
                     {isHovered && (
-                      <circle cx={cx} cy={cy} r="7" fill="#553722" fillOpacity="0.18" />
+                      <circle cx={cx} cy={cy} r="7" fill="var(--color-accent)" fillOpacity="0.18" />
                     )}
                     <circle
                       cx={cx}
                       cy={cy}
                       r={isHovered ? '4.5' : pointsCount > 15 ? '2.5' : '3.5'}
-                      fill="#553722"
-                      stroke="#ffffff"
+                      fill="var(--color-accent)"
+                      stroke="var(--color-surface)"
                       strokeWidth="1.5"
                     />
                     <rect

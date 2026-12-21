@@ -67,7 +67,7 @@ while True:
           <div className="flex flex-wrap gap-2 pt-2">
             <a
               href="/api/integrations/openapi.json"
-              className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent/90"
+              className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent/90"
             >
               Unduh OpenAPI 3.1 (JSON)
             </a>

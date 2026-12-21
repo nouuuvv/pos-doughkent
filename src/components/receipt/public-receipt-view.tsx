@@ -43,7 +43,7 @@ export function PublicReceiptView({ order, store }: PublicReceiptViewProps) {
               className="h-10 w-auto object-contain"
             />
           ) : (
-            <div className="flex size-10 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-white">
+            <div className="flex size-10 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-on-accent">
               PD
             </div>
           )}

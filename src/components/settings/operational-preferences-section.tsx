@@ -1,8 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { notify } from '@/lib/notify';
 import { useSaveMorph } from './use-morph-status';
+import { LoyaltyProgramCard } from './loyalty-program-card';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -33,9 +35,11 @@ export function OperationalPreferencesSection({
   userRoleLabel,
   onUpdated,
 }: OperationalPreferencesSectionProps) {
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const saveMorph = useSaveMorph(isSubmitting);
+  const [taxEnabled, setTaxEnabled] = useState<boolean>(Boolean(settings.tax_enabled));
   const [taxRate, setTaxRate] = useState<string>(String(settings.default_tax_rate));
   const [currencySymbol, setCurrencySymbol] = useState<string>(settings.currency_symbol);
   const [timezone, setTimezone] = useState<string>(settings.timezone);
@@ -46,6 +50,7 @@ export function OperationalPreferencesSection({
 
   const handleStartEdit = () => {
     if (!canEdit) return;
+    setTaxEnabled(Boolean(settings.tax_enabled));
     setTaxRate(String(settings.default_tax_rate));
     setCurrencySymbol(settings.currency_symbol);
     setTimezone(settings.timezone);
@@ -55,6 +60,7 @@ export function OperationalPreferencesSection({
   };
 
   const handleCancel = () => {
+    setTaxEnabled(Boolean(settings.tax_enabled));
     setTaxRate(String(settings.default_tax_rate));
     setCurrencySymbol(settings.currency_symbol);
     setTimezone(settings.timezone);
@@ -73,6 +79,7 @@ export function OperationalPreferencesSection({
 
     try {
       const result = await updateOperationalPreferencesAction({
+        tax_enabled: taxEnabled,
         default_tax_rate: Number(taxRate),
         currency_symbol: currencySymbol,
         timezone,
@@ -84,8 +91,11 @@ export function OperationalPreferencesSection({
         return;
       }
 
+      setTaxEnabled(Boolean(result.data.tax_enabled));
+      setTaxRate(String(result.data.default_tax_rate));
       onUpdated(result.data);
       setIsEditing(false);
+      router.refresh();
       notify.success('Preferensi operasional berhasil diperbarui.');
     } catch {
       notify.error('Terjadi gangguan jaringan saat menyimpan preferensi operasional.');
@@ -98,6 +108,7 @@ export function OperationalPreferencesSection({
     TIMEZONE_OPTIONS.find((opt) => opt.value === settings.timezone)?.label || settings.timezone;
 
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-1">
@@ -130,6 +141,26 @@ export function OperationalPreferencesSection({
                 >
                   Tarif Pajak Default (%)
                 </label>
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor="default_tax_rate"
+                    className="block text-xs font-medium text-ink-muted"
+                  >
+                    Tarif Pajak (%)
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      aria-checked={taxEnabled}
+                      checked={taxEnabled}
+                      onChange={(e) => setTaxEnabled(e.target.checked)}
+                      disabled={isSubmitting}
+                      className="size-4 accent-accent cursor-pointer"
+                    />
+                    <span>Kenakan pajak</span>
+                  </label>
+                </div>
                 <Input
                   id="default_tax_rate"
                   type="number"
@@ -139,10 +170,10 @@ export function OperationalPreferencesSection({
                   value={taxRate}
                   onChange={(e) => setTaxRate(e.target.value)}
                   error={fieldErrors.default_tax_rate}
-                  disabled={isSubmitting}
+                  disabled={!taxEnabled || isSubmitting}
                 />
                 <p className="text-xs text-ink-muted">
-                  Hanya berlaku untuk transaksi baru. Tidak mengubah transaksi historis.
+                  Berlaku otomatis untuk semua transaksi baru. Transaksi lama tidak berubah.
                 </p>
               </div>
 
@@ -221,8 +252,12 @@ export function OperationalPreferencesSection({
         ) : (
           <dl className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
             <div className="space-y-1">
-              <dt className="text-xs font-medium text-ink-muted">Tarif Pajak Default</dt>
-              <dd className="text-ink font-semibold">{settings.default_tax_rate}%</dd>
+              <dt className="text-xs font-medium text-ink-muted">Pajak</dt>
+              <dd className="text-ink font-semibold">
+                {settings.tax_enabled
+                  ? `Pajak: ${settings.default_tax_rate}% (aktif)`
+                  : 'Pajak: Nonaktif'}
+              </dd>
             </div>
 
             <div className="space-y-1">
@@ -238,5 +273,7 @@ export function OperationalPreferencesSection({
         )}
       </CardContent>
     </Card>
+    <LoyaltyProgramCard settings={settings} canEdit={canEdit} onUpdated={onUpdated} />
+    </div>
   );
 }

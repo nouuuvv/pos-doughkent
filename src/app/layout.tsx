@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { AppToaster } from "@/lib/notify";
 import { PwaInstallProvider } from "@/context/pwa-install-context";
 import { PwaManager } from "@/components/pwa/pwa-manager";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -36,7 +37,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#2e2c29",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f8f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+  ],
 };
 
 export default function RootLayout({
@@ -47,14 +51,17 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-bg text-ink font-sans flex flex-col">
-        <PwaInstallProvider>
-          {children}
-          <PwaManager />
-          <AppToaster />
-        </PwaInstallProvider>
+        <ThemeProvider>
+          <PwaInstallProvider>
+            {children}
+            <PwaManager />
+            <AppToaster />
+          </PwaInstallProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

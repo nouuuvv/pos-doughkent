@@ -14,10 +14,14 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variantStyles: Record<Variant, string> = {
-  primary: 'bg-accent text-white border-accent hover:bg-accent-hover hover:border-accent-hover',
-  secondary: 'bg-surface text-ink border-line hover:bg-subtle',
-  ghost: 'bg-transparent text-ink-muted border-transparent hover:bg-subtle hover:text-ink',
-  danger: 'bg-danger text-white border-danger hover:bg-danger/90',
+  primary:
+    'bg-accent text-on-accent border-accent hover:bg-accent-hover hover:border-accent-hover disabled:bg-subtle disabled:text-ink-faint disabled:border-line disabled:opacity-100',
+  secondary:
+    'bg-surface text-ink border-line hover:bg-subtle disabled:bg-subtle disabled:text-ink-faint disabled:opacity-100',
+  ghost:
+    'bg-transparent text-ink-muted border-transparent hover:bg-subtle hover:text-ink disabled:text-ink-faint disabled:opacity-100',
+  danger:
+    'bg-danger text-white border-danger hover:bg-danger/90 disabled:bg-subtle disabled:text-ink-faint disabled:border-line disabled:opacity-100',
 };
 
 const sizeStyles: Record<Size, string> = {

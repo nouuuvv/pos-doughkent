@@ -74,8 +74,16 @@ export function normalizeSalesTrendInterval(
  * Contoh: "2026-10-30" -> "30 Okt"
  */
 export function formatChartDateLabel(dateStr: string, includeDayName = false): string {
+  const hourlyMatch = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/.exec(dateStr);
+  if (hourlyMatch) {
+    return hourlyMatch[1];
+  }
+
   try {
     const [y, m, d] = dateStr.split('-').map(Number);
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) {
+      return dateStr;
+    }
     const date = new Date(Date.UTC(y, m - 1, d));
 
     if (includeDayName) {
@@ -95,4 +103,33 @@ export function formatChartDateLabel(dateStr: string, includeDayName = false): s
   } catch {
     return dateStr;
   }
+}
+
+/**
+ * Expands a single-day trend point into a 24-hour baseline (00:00 - 23:00)
+ * so single-day charts render a full hourly baseline instead of a single dot.
+ */
+export function expandSingleDayToHourlyBaseline(
+  point: SalesTrendPoint | undefined,
+  dateStr: string
+): SalesTrendPoint[] {
+  const hours: SalesTrendPoint[] = [];
+  for (let h = 0; h < 24; h += 1) {
+    const label = `${String(h).padStart(2, '0')}:00`;
+    hours.push({
+      date: `${dateStr}T${label}`,
+      sales: h === 12 && point ? point.sales : 0,
+      salesFormatted: h === 12 && point ? point.salesFormatted : 'Rp 0',
+      orders: h === 12 && point ? point.orders : 0,
+    });
+  }
+  return hours;
+}
+
+export function formatSalesTrendCaption(
+  periodLabel: string,
+  pointCount: number,
+  isHourly: boolean
+): string {
+  return isHourly ? `${periodLabel} (24 jam)` : `${periodLabel} (${pointCount} hari)`;
 }

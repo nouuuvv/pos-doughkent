@@ -29,8 +29,11 @@ export interface Database {
           website: string | null;
           receipt_config: Json;
           default_tax_rate: number;
+          tax_enabled: boolean;
           currency_symbol: string;
           timezone: string;
+          loyalty_silver_min: number;
+          loyalty_gold_min: number;
           created_at: string;
           updated_at: string;
         };
@@ -47,8 +50,11 @@ export interface Database {
           website?: string | null;
           receipt_config?: Json;
           default_tax_rate?: number;
+          tax_enabled?: boolean;
           currency_symbol?: string;
           timezone?: string;
+          loyalty_silver_min?: number;
+          loyalty_gold_min?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -65,8 +71,11 @@ export interface Database {
           website?: string | null;
           receipt_config?: Json;
           default_tax_rate?: number;
+          tax_enabled?: boolean;
           currency_symbol?: string;
           timezone?: string;
+          loyalty_silver_min?: number;
+          loyalty_gold_min?: number;
           created_at?: string;
           updated_at?: string;
         };

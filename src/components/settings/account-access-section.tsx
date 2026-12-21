@@ -199,7 +199,7 @@ export function AccountAccessSection({ staffList }: { staffList: StaffProfileIte
                           }`}
                         >
                           <span
-                            className={`inline-block size-4 rounded-full bg-white transition-transform ${
+                            className={`inline-block size-4 rounded-full bg-on-accent transition-transform ${
                               menuOn ? 'translate-x-4' : 'translate-x-0.5'
                             }`}
                           />
@@ -234,7 +234,7 @@ export function AccountAccessSection({ staffList }: { staffList: StaffProfileIte
                                 }`}
                               >
                                 <span
-                                  className={`inline-block size-4 rounded-full bg-white transition-transform ${
+                                  className={`inline-block size-4 rounded-full bg-on-accent transition-transform ${
                                     featOn ? 'translate-x-4' : 'translate-x-0.5'
                                   }`}
                                 />
@@ -291,7 +291,7 @@ export function AccountAccessSection({ staffList }: { staffList: StaffProfileIte
                       key={item.key}
                       className={`flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm ${
                         item.isPrimaryAction
-                          ? 'bg-accent font-medium text-white'
+                          ? 'bg-accent font-medium text-on-accent'
                           : 'text-ink-muted'
                       }`}
                     >

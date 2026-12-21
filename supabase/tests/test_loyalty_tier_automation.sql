@@ -246,8 +246,51 @@ BEGIN
 
     RAISE NOTICE '[PASS] Test 6: Pengalihan customer_id (A -> B -> Walk-in) berhasil menghitung ulang kedua pelanggan.';
 
+    -- --------------------------------------------------------------------------
+    -- PENGUJIAN 7: KONFIGURASI THRESHOLD LOYALTY DINAMIS & CHECK CONSTRAINT
+    -- --------------------------------------------------------------------------
+    RAISE NOTICE '--- TEST 7: KONFIGURASI THRESHOLD LOYALTY ---';
+
+    DECLARE
+        v_cust_thresh UUID := gen_random_uuid();
+        v_check_caught BOOLEAN := false;
+    BEGIN
+        INSERT INTO public.customers (id, name) VALUES (v_cust_thresh, 'Customer Threshold');
+        INSERT INTO public.orders (
+            id, order_number, idempotency_key, request_fingerprint,
+            customer_id, customer_name, subtotal, total_amount, payment_status
+        ) VALUES (
+            gen_random_uuid(), 'ORD-TH-01', 'idemp-th-01', 'fp-th01',
+            v_cust_thresh, 'Customer Threshold', 700000, 700000, 'PAID'
+        );
+
+        -- Default (500k / 2000k): 700k harus SILVER
+        SELECT loyalty_tier INTO v_tier_result FROM public.customers WHERE id = v_cust_thresh;
+        ASSERT v_tier_result = 'SILVER', 'Gagal Test 7a: 700k default harus SILVER, didapat ' || COALESCE(v_tier_result, 'NULL');
+
+        -- Naikkan silver_min ke 1,000,000 -> 700k harus turun ke BRONZE
+        UPDATE public.store_settings SET loyalty_silver_min = 1000000;
+        SELECT loyalty_tier INTO v_tier_result FROM public.customers WHERE id = v_cust_thresh;
+        ASSERT v_tier_result = 'BRONZE', 'Gagal Test 7b: 700k dengan silver=1jt harus BRONZE, didapat ' || COALESCE(v_tier_result, 'NULL');
+
+        -- Turunkan kembali silver_min ke 500,000 -> 700k harus naik lagi ke SILVER
+        UPDATE public.store_settings SET loyalty_silver_min = 500000;
+        SELECT loyalty_tier INTO v_tier_result FROM public.customers WHERE id = v_cust_thresh;
+        ASSERT v_tier_result = 'SILVER', 'Gagal Test 7c: 700k dengan silver=500k harus SILVER, didapat ' || COALESCE(v_tier_result, 'NULL');
+
+        -- Uji CHECK constraint: gold <= silver harus ditolak
+        BEGIN
+            UPDATE public.store_settings SET loyalty_gold_min = 500000, loyalty_silver_min = 500000;
+        EXCEPTION WHEN check_violation THEN
+            v_check_caught := true;
+        END;
+        ASSERT v_check_caught, 'Gagal Test 7d: gold <= silver harus ditolak oleh CHECK constraint';
+
+        RAISE NOTICE '[PASS] Test 7: Threshold dinamis & CHECK constraint terverifikasi.';
+    END;
+
     RAISE NOTICE '============================================================';
-    RAISE NOTICE 'SEMUA PENGUJIAN (1 - 6) BERHASIL 100%%!';
+    RAISE NOTICE 'SEMUA PENGUJIAN (1 - 7) BERHASIL 100%%!';
     RAISE NOTICE '============================================================';
 END;
 $$;

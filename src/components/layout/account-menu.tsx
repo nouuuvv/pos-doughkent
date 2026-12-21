@@ -7,6 +7,7 @@ import { Download, Lock, LogOut, User, X } from 'lucide-react';
 import { useUser } from '@/context/user-context';
 import { useScreenLock } from '@/context/screen-lock-context';
 import { usePwaInstall } from '@/context/pwa-install-context';
+import { ThemeSegmented } from '@/components/theme-segmented';
 import { Z_LAYERS } from '@/lib/ui/layers';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -80,6 +81,12 @@ export function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
           Pasang aplikasi
         </button>
       )}
+
+      <div className="my-1 border-t border-line" />
+
+      <div className="px-3 py-2">
+        <ThemeSegmented />
+      </div>
 
       <div className="my-1 border-t border-line" />
 

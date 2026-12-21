@@ -1,19 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, getLoyaltyView, getNextTierProgress } from '../loyalty.ts';
+import { DEFAULT_LOYALTY_THRESHOLDS, getLoyaltyView, getNextTierProgress } from '../loyalty.ts';
 import { formatRelativeDateId } from '../format/relative-time.ts';
 import { buildCsvWithBom, buildPhoneSearchVariants, escapeCsvCell } from './customer-utils.ts';
 
 describe('loyalty progress', () => {
   it('pins tier thresholds and computes progress accurately', () => {
-    assert.deepEqual(
-      TIERS.map((t) => [t.name, t.minSpend]),
-      [
-        ['Bronze', 0],
-        ['Silver', 500_000],
-        ['Gold', 2_000_000],
-      ]
-    );
+    assert.deepEqual(DEFAULT_LOYALTY_THRESHOLDS, {
+      silverMin: 500_000,
+      goldMin: 2_000_000,
+    });
 
     assert.deepEqual(getNextTierProgress(0), {
       current: 'Bronze',
@@ -83,5 +79,22 @@ describe('customer utils (phone search & CSV)', () => {
     const csv = buildCsvWithBom(['nama', 'catatan'], [['Siti', 'Suka, coklat']]);
     assert.ok(csv.startsWith('\uFEFFnama,catatan\r\n'));
     assert.ok(csv.includes('Siti,"Suka, coklat"'));
+  });
+});
+
+describe('loyalty threshold impact preview', () => {
+  it('counts customers moving up, down, and unchanged', async () => {
+    const { countLoyaltyThresholdImpact } = await import('../loyalty.ts');
+    const impact = countLoyaltyThresholdImpact(
+      [100_000, 700_000, 1_500_000, 2_500_000],
+      { silverMin: 500_000, goldMin: 2_000_000 },
+      { silverMin: 1_000_000, goldMin: 1_500_000 }
+    );
+    assert.deepEqual(impact, {
+      movedUp: 1, // 1_500_000: Silver -> Gold
+      movedDown: 1, // 700_000: Silver -> Bronze
+      unchanged: 2, // 100_000 (Bronze) and 2_500_000 (Gold)
+      total: 4,
+    });
   });
 });

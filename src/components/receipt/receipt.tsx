@@ -4,11 +4,12 @@ import * as React from 'react';
 import type { Order } from '@/types';
 import type { StoreSettings } from '@/types/settings';
 import { formatRupiah } from '@/lib/transaction-calculations';
-import { toOneBitLogoDataUrl } from '@/lib/receipt/bw-logo';
+import { getReceiptLogo } from '@/lib/receipt/bw-logo';
 
 export interface ReceiptProps {
   order: Order;
   store: StoreSettings | null;
+  logoSrc?: string | null;
 }
 
 function formatReceiptDate(iso?: string): string {
@@ -26,7 +27,7 @@ function formatReceiptDate(iso?: string): string {
   }
 }
 
-export function Receipt({ order, store }: ReceiptProps) {
+export function Receipt({ order, store, logoSrc }: ReceiptProps) {
   const cfg = store?.receipt_config;
   const paperSize = cfg?.paper_size ?? '80mm';
   const showLogo = cfg?.show_logo ?? false;
@@ -39,15 +40,18 @@ export function Receipt({ order, store }: ReceiptProps) {
   const [bwLogoUrl, setBwLogoUrl] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (logoSrc !== undefined) return;
     if (!showLogo || !store?.logo_url) return;
     let active = true;
-    void toOneBitLogoDataUrl(store.logo_url, paperSize).then((url) => {
+    void getReceiptLogo(store.logo_url, paperSize).then((url) => {
       if (active && url) setBwLogoUrl(url);
     });
     return () => {
       active = false;
     };
-  }, [showLogo, store?.logo_url, paperSize]);
+  }, [logoSrc, showLogo, store?.logo_url, paperSize]);
+
+  const effectiveLogoUrl = logoSrc !== undefined ? logoSrc : bwLogoUrl;
   const itemsSubtotal = order.items.reduce((sum, it) => sum + it.totalPrice, 0);
   const subtotal = order.subtotal ?? (itemsSubtotal > 0 ? itemsSubtotal : order.totalAmount);
   const discountAmount = order.discountAmount ?? 0;

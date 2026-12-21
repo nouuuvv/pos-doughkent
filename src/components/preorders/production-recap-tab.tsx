@@ -227,7 +227,7 @@ export function ProductionRecapTab({
           </p>
           <Link
             href="/pos"
-            className="mt-3 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accent/90"
+            className="mt-3 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-on-accent hover:bg-accent/90"
           >
             Buat pesanan
           </Link>

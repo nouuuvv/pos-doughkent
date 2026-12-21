@@ -76,6 +76,7 @@ export interface BusinessProfile {
 }
 
 export interface OperationalPreferences {
+  tax_enabled?: boolean;
   default_tax_rate: number;
   currency_symbol: string;
   timezone: string;
@@ -107,6 +108,11 @@ export interface PreorderConfig {
   min_lead_hours: number;
 }
 
+export interface LoyaltyThresholds {
+  silverMin: number;
+  goldMin: number;
+}
+
 export interface StoreSettings extends BusinessProfile, OperationalPreferences {
   id: string;
   singleton_guard: boolean;
@@ -114,6 +120,8 @@ export interface StoreSettings extends BusinessProfile, OperationalPreferences {
   payment_config?: PaymentConfig;
   whatsapp_templates?: WhatsAppTemplates;
   preorder_config?: PreorderConfig;
+  loyalty_silver_min: number;
+  loyalty_gold_min: number;
   created_at: string;
   updated_at: string;
 }

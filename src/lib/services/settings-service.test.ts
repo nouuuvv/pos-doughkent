@@ -79,6 +79,9 @@ describe('Settings Service Layer Unit Tests', () => {
         whatsapp: '081234567890',
         email: 'info@puridonuts.com',
         website: 'https://puridonuts.com',
+        loyalty_silver_min: 500000,
+        loyalty_gold_min: 2000000,
+        tax_enabled: false,
         receipt_config: {
           show_logo: true,
           show_address: true,
@@ -128,6 +131,9 @@ describe('Settings Service Layer Unit Tests', () => {
         receipt_config: null,
         default_tax_rate: 0,
         currency_symbol: '',
+        loyalty_silver_min: 500000,
+        loyalty_gold_min: 2000000,
+        tax_enabled: false,
         timezone: '',
         created_at: '2026-11-25T00:00:00.000Z',
         updated_at: '2026-11-25T00:00:00.000Z',
@@ -181,5 +187,37 @@ describe('Settings Service Layer Unit Tests', () => {
       assert.equal(payload.show_logo, false);
       assert.equal(payload.paper_size, '80mm');
     });
+  });
+});
+
+describe('tax_enabled round-trip', () => {
+  it('maps tax_enabled true and false from database row', () => {
+    const baseRow = {
+      id: 'tax-test',
+      singleton_guard: true,
+      store_name: 'Puri Donuts',
+      tagline: null,
+      logo_url: null,
+      address: null,
+      phone: null,
+      whatsapp: null,
+      email: null,
+      website: null,
+      receipt_config: null,
+      default_tax_rate: 11,
+      currency_symbol: 'Rp',
+      timezone: 'Asia/Jakarta',
+      loyalty_silver_min: 500000,
+      loyalty_gold_min: 2000000,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    const enabled = mapDatabaseStoreSettings({ ...baseRow, tax_enabled: true });
+    assert.equal(enabled.tax_enabled, true);
+    assert.equal(enabled.default_tax_rate, 11);
+
+    const disabled = mapDatabaseStoreSettings({ ...baseRow, tax_enabled: false });
+    assert.equal(disabled.tax_enabled, false);
   });
 });

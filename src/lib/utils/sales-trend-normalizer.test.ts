@@ -59,3 +59,25 @@ test('Sales Trend Normalizer Test Suite', async (t) => {
     assert.equal(formatChartDateLabel('2026-08-17'), '17 Agu');
   });
 });
+
+  test('4. Expands single-day trend into 24-hour baseline', async () => {
+    const { expandSingleDayToHourlyBaseline } = await import('./sales-trend-normalizer.ts');
+    const hours = expandSingleDayToHourlyBaseline(
+      { date: '2026-12-19', sales: 150000, salesFormatted: 'Rp 150.000', orders: 3 },
+      '2026-12-19'
+    );
+    assert.equal(hours.length, 24);
+    assert.equal(hours[0].date, '2026-12-19T00:00');
+    assert.equal(hours[23].date, '2026-12-19T23:00');
+    assert.equal(hours[12].sales, 150000);
+  });
+
+  test('5. Formats hourly bucket labels as HH:00 and builds hourly/daily captions', async () => {
+    const { formatChartDateLabel, formatSalesTrendCaption } = await import(
+      './sales-trend-normalizer.ts'
+    );
+    assert.equal(formatChartDateLabel('2026-12-19T00:00'), '00:00');
+    assert.equal(formatChartDateLabel('2026-12-19T14:00'), '14:00');
+    assert.equal(formatSalesTrendCaption('Hari Ini', 24, true), 'Hari Ini (24 jam)');
+    assert.equal(formatSalesTrendCaption('7 Hari Terakhir', 7, false), '7 Hari Terakhir (7 hari)');
+  });

@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS = {
   SETTINGS_BUSINESS_PROFILE: 'settings.business_profile',
   SETTINGS_RECEIPT_CONFIG: 'settings.receipt_config',
   SETTINGS_OPERATIONAL_PREFERENCES: 'settings.operational_preferences',
+  SETTINGS_LOYALTY_THRESHOLDS: 'settings.loyalty_thresholds',
   SETTINGS_PAYMENT_CONFIG: 'settings.payment_config',
   SETTINGS_WHATSAPP_TEMPLATES: 'settings.whatsapp_templates',
   ORDER_VOIDED: 'order_voided',
@@ -122,6 +123,8 @@ export function describeAuditEntry(entry: AuditLogEntry): string {
       return `${actor} memperbarui pengaturan struk`;
     case AUDIT_ACTIONS.SETTINGS_OPERATIONAL_PREFERENCES:
       return `${actor} memperbarui preferensi operasional`;
+    case AUDIT_ACTIONS.SETTINGS_LOYALTY_THRESHOLDS:
+      return `${actor} memperbarui batas tier loyalitas`;
     case AUDIT_ACTIONS.SETTINGS_PAYMENT_CONFIG:
       return `${actor} memperbarui metode pembayaran`;
     case AUDIT_ACTIONS.SETTINGS_WHATSAPP_TEMPLATES:

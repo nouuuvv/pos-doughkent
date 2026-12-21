@@ -63,3 +63,17 @@ Old Material-3 names (`primary`, `on-surface`, `outline-variant`, …) are alias
 - **Raised Kasir FAB:** `h-14 min-w-28 px-5 rounded-full bg-accent text-white shadow-lg ring-4 ring-bg`, raised `-mt-4` above the bar, `active:scale-[0.97]`, rendered only when `menu.pos` is allowed.
 - **Safe Areas & `--bottom-nav-h`:** `MobileTabBar` sets `--bottom-nav-h: 4rem` while visible (`0px` otherwise). Main scroll containers add `pb-[calc(var(--bottom-nav-h,0px)+env(safe-area-inset-bottom)+1rem)]` so bottom content and sticky save bars never sit behind the tab bar.
 - **Top Bar & `AccountMenu`:** `h-14` mobile / `h-16` desktop. Mobile left shows logo mark + truncated store name (no hamburger). Right shows `NotificationBell` + 36px initials `AccountMenu` (bottom sheet on mobile, dropdown on `md+`) with `Profil Saya`, `Kunci Layar`, and `Keluar`. Email addresses are never shown in the top bar.
+
+## Light & Dark Theme Tokens
+
+- **Rule:** Never hard-code colors (`bg-white`, `text-black`, raw hexes) in UI components. Always use semantic tokens (`bg-surface`, `bg-subtle`, `text-ink`, `text-ink-muted`, `border-line`, `bg-accent`, `text-on-accent`, `var(--color-*)`).
+- **Token table (Light / Dark):**
+  - `bg`: `#f8f8f6` / `#121211`
+  - `surface`: `#ffffff` / `#1b1b19`
+  - `subtle`: `#f2f2ee` / `#242421`
+  - `line`: `#e2e2dc` / `#34342f`
+  - `ink`: `#141615` / `#f1f0ec`
+  - `ink-muted`: `#5c615e` / `#a8aaa5`
+  - `accent`: `#2e2c29` / `#ece9e2`
+  - `on-accent`: `#ffffff` / `#141615`
+- **Always-light exceptions:** Thermal receipt preview/print (`Receipt`), public receipt page (`/r/[token]`), report export/print HTML, and `@media print` force light variables (`.always-light`).
