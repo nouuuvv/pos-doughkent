@@ -1,4 +1,11 @@
 import { createClient } from '@/lib/supabase/client';
+import {
+  DUPLICATE_PRODUCT_NAME_MESSAGE,
+  compareProductsNatural,
+  findDuplicateProduct,
+  isProductNameUniqueViolation,
+  normalizeProductName,
+} from '@/lib/products/product-name';
 import type { Database, ProductCategory } from '@/types/database.types';
 import type { Product } from '@/types';
 import { formatRupiah } from '@/lib/transaction-calculations';
@@ -38,7 +45,7 @@ export async function fetchProducts(): Promise<Product[]> {
     throw new Error(error.message || 'Gagal memuat katalog produk dari database');
   }
 
-  return (data || []).map(mapDatabaseProductToProduct);
+  return (data || []).map(mapDatabaseProductToProduct).sort(compareProductsNatural);
 }
 
 export async function createProduct(payload: {
@@ -51,8 +58,15 @@ export async function createProduct(payload: {
   is_available?: boolean;
 }): Promise<Product> {
   const supabase = createClient();
+  const normalizedName = normalizeProductName(payload.name);
+
+  const { data: existing } = await supabase.from('products').select('id, name');
+  if (findDuplicateProduct(existing ?? [], normalizedName)) {
+    throw new Error(DUPLICATE_PRODUCT_NAME_MESSAGE);
+  }
+
   const insertData: ProductInsert = {
-    name: payload.name.trim(),
+    name: normalizedName,
     category: payload.category,
     price: payload.price,
     description: payload.description?.trim() || null,
@@ -69,6 +83,9 @@ export async function createProduct(payload: {
     .single();
 
   if (error) {
+    if (isProductNameUniqueViolation(error)) {
+      throw new Error(DUPLICATE_PRODUCT_NAME_MESSAGE);
+    }
     console.error('Error creating product in Supabase:', error);
     throw new Error(error.message || 'Gagal menambahkan produk ke database');
   }
@@ -91,7 +108,14 @@ export async function updateProduct(
   const supabase = createClient();
   const updateData: ProductUpdate = {};
 
-  if (payload.name !== undefined) updateData.name = payload.name.trim();
+  if (payload.name !== undefined) {
+    const normalizedName = normalizeProductName(payload.name);
+    const { data: existing } = await supabase.from('products').select('id, name');
+    if (findDuplicateProduct(existing ?? [], normalizedName, id)) {
+      throw new Error(DUPLICATE_PRODUCT_NAME_MESSAGE);
+    }
+    updateData.name = normalizedName;
+  }
   if (payload.category !== undefined) updateData.category = payload.category;
   if (payload.price !== undefined) updateData.price = payload.price;
   if (payload.description !== undefined) updateData.description = payload.description?.trim() || null;
@@ -107,6 +131,9 @@ export async function updateProduct(
     .single();
 
   if (error) {
+    if (isProductNameUniqueViolation(error)) {
+      throw new Error(DUPLICATE_PRODUCT_NAME_MESSAGE);
+    }
     console.error('Error updating product in Supabase:', error);
     throw new Error(error.message || 'Gagal memperbarui data produk');
   }

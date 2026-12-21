@@ -251,3 +251,41 @@ export async function changePinWithPasswordAction(
   revalidatePath('/profile');
   return { success: true };
 }
+
+export async function updateProfileAvatarAction(
+  avatarUrl: string | null
+): Promise<{ success: boolean; avatarUrl?: string | null; error?: string }> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return { success: false, error: 'Sesi Anda telah berakhir. Silakan login kembali.' };
+    }
+
+    if (avatarUrl !== null) {
+      const { isOwnedAvatarUrl } = await import('@/lib/profile/avatar-utils');
+      if (!isOwnedAvatarUrl(avatarUrl, session.user.id)) {
+        return { success: false, error: 'Path foto profil tidak valid.' };
+      }
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from('profiles')
+      .update({ avatar_url: avatarUrl })
+      .eq('id', session.user.id);
+
+    if (error) {
+      return { success: false, error: error.message || 'Gagal menyimpan foto profil.' };
+    }
+
+    revalidatePath('/', 'layout');
+    revalidatePath('/profile');
+
+    return { success: true, avatarUrl };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Gagal menyimpan foto profil.',
+    };
+  }
+}

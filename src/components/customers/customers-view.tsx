@@ -208,7 +208,11 @@ export function CustomersView() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div
+      className={`space-y-4 ${
+        selectedCustomer ? 'xl:pr-[456px]' : ''
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
           <h1 className="text-2xl font-semibold text-ink">Pelanggan</h1>

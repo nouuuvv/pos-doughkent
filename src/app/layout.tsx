@@ -4,6 +4,7 @@ import { AppToaster } from "@/lib/notify";
 import { PwaInstallProvider } from "@/context/pwa-install-context";
 import { PwaManager } from "@/components/pwa/pwa-manager";
 import { ThemeProvider } from "@/components/theme-provider";
+import { StaleActionGuard } from "@/components/stale-action-guard";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -57,7 +58,7 @@ export default function RootLayout({
       <body className="min-h-full bg-bg text-ink font-sans flex flex-col">
         <ThemeProvider>
           <PwaInstallProvider>
-            {children}
+            <StaleActionGuard>{children}</StaleActionGuard>
             <PwaManager />
             <AppToaster />
           </PwaInstallProvider>

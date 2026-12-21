@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUser } from '@/context/user-context';
+import { useStoreSettings } from '@/context/store-settings-context';
 import { can } from '@/lib/auth/permissions';
 import { MENU_ITEMS, type MenuKey } from '@/lib/auth/menu';
 import {
@@ -37,6 +38,8 @@ export interface SidebarProps {
 export function Sidebar({ expanded = false, onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const { role, permissions } = useUser();
+  const store = useStoreSettings();
+  const [logoError, setLogoError] = React.useState(false);
   const visibleNavItems = MENU_ITEMS.filter(
     (item) => !item.isPrimaryAction && can(role, item.permission, permissions)
   );
@@ -52,9 +55,19 @@ export function Sidebar({ expanded = false, onNavigate }: SidebarProps) {
           expanded ? 'px-4' : 'justify-center px-2 lg:justify-start lg:px-4'
         }`}
       >
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-on-accent">
-          PD
-        </div>
+        {store?.logo_url && !logoError ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={store.logo_url}
+            alt="Logo Puri Donuts"
+            onError={() => setLogoError(true)}
+            className="size-8 shrink-0 rounded-lg object-cover border border-line"
+          />
+        ) : (
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-on-accent">
+            PD
+          </div>
+        )}
         <span className={`truncate text-base font-semibold text-ink ${labelClass}`}>
           Puri Donuts
         </span>

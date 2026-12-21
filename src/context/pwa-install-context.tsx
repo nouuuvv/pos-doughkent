@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { Share } from 'lucide-react';
+import { Copy, Share } from 'lucide-react';
+import { detectIosInstallEnvironment } from '@/lib/pwa/ios-detect';
+import { notify } from '@/lib/notify';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { isIosSafariUserAgent } from '@/lib/pwa/sw-rules';
@@ -139,15 +141,53 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
         }
       >
         <div className="space-y-3 text-sm text-ink-muted">
-          {guideMode === 'ios' ? (
-            <p className="flex items-start gap-2.5">
-              <Share className="mt-0.5 size-4 shrink-0 text-accent" />
-              <span>
-                Di Safari iPhone/iPad, ketuk tombol <strong>Bagikan</strong> di bilah browser, lalu
-                pilih <strong>Tambah ke Layar Utama</strong>.
-              </span>
-            </p>
-          ) : (
+          {guideMode === 'ios' ? (() => {
+            const env =
+              typeof navigator !== 'undefined'
+                ? detectIosInstallEnvironment(navigator.userAgent, navigator.maxTouchPoints)
+                : { isIos: true, isIpad: false, isIphone: true, isInAppOrNonSafari: false, device: 'iphone' as const };
+
+            if (env.isInAppOrNonSafari) {
+              return (
+                <div className="space-y-3">
+                  <p className="text-ink">Buka halaman ini di Safari terlebih dahulu.</p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Copy className="size-3.5" />}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(window.location.href);
+                      notify.success('Tautan disalin.');
+                    }}
+                  >
+                    Salin tautan
+                  </Button>
+                </div>
+              );
+            }
+
+            return (
+              <ol className="list-decimal space-y-2.5 pl-4 text-ink">
+                <li>Buka halaman ini di Safari.</li>
+                <li>
+                  <span>
+                    Ketuk ikon Bagikan{' '}
+                    <Share
+                      aria-hidden="true"
+                      className="inline size-4 align-text-bottom text-ink-muted"
+                    />
+                  </span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">
+                    {env.isIpad
+                      ? 'Pojok kanan atas dekat kolom alamat.'
+                      : 'Bar bawah Safari (atau tombol ... lalu Bagikan).'}
+                  </span>
+                </li>
+                <li>Pilih Tambah ke Layar Utama, lalu Tambah.</li>
+              </ol>
+            );
+          })() : (
             <p>
               Buka <strong>Menu browser (⋮)</strong> lalu pilih{' '}
               <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.

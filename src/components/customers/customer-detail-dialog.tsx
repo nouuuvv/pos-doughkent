@@ -54,6 +54,18 @@ export function CustomerDetailDialog({
   onNotesUpdated,
 }: CustomerDetailDialogProps) {
   const thresholds = useLoyaltyThresholds();
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
   const { role, permissions } = useUser();
   const store = useStoreSettings();
   const canManage = useCan('customers.manage');
@@ -431,14 +443,18 @@ export function CustomerDetailDialog({
     return (
       <aside
         aria-label={`Detail ${customer.name}`}
-        className="fixed top-14 right-0 bottom-0 z-40 flex w-[440px] flex-col border-l border-line bg-surface shadow-lg"
+        className="fixed top-14 md:top-16 right-0 z-40 flex h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-4rem)] w-[440px] flex-col border-l border-line bg-surface shadow-lg"
       >
-        <div className="flex items-center justify-end border-b border-line px-4 py-2">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3.5">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-ink">{customer.name}</h2>
+            <p className="truncate text-xs text-ink-muted">{customer.phoneWhatsApp || '-'}</p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup panel pelanggan"
-            className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-subtle hover:text-ink cursor-pointer"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
           >
             <X className="size-4" />
           </button>
