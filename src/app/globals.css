@@ -91,6 +91,20 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: contain;
+}
+
+.pressable {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transform-origin: center;
+  transition: transform 100ms ease-out, opacity 100ms ease-out, background-color 100ms ease-out;
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 /* Horizontal chip rows scroll by touch; the bar itself is visual noise there. */

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Toaster, toast } from 'sonner';
+import { triggerHaptic } from '@/lib/haptics';
 
 export interface NotifyAction {
   label: string;
@@ -21,9 +22,11 @@ const OFFLINE_TOAST_ID = 'global-offline-warning';
 
 export const notify = {
   success(message: string) {
+    triggerHaptic('success');
     return toast.success(message, { id: message, duration: DURATIONS.success });
   },
   error(message: string) {
+    triggerHaptic('error');
     return toast.error(message, { id: message, duration: DURATIONS.error });
   },
   warning(message: string, opts?: { id?: string; duration?: number }) {

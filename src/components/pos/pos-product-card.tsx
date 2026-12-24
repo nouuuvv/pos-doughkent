@@ -5,6 +5,7 @@ import { Check, Minus, Plus } from 'lucide-react';
 import { Product } from '@/types';
 import { Money } from '@/components/ui/money';
 import { formatRupiah } from '@/lib/transaction-calculations';
+import { triggerHaptic } from '@/lib/haptics';
 
 export interface POSProductCardProps {
   product: Product;
@@ -43,7 +44,10 @@ export const POSProductCard = React.memo(function POSProductCard({
         type="button"
         disabled={!isAvailable}
         aria-label={ariaLabel}
-        onClick={() => onAddToCart(product)}
+        onClick={() => {
+          triggerHaptic('tap');
+          onAddToCart(product);
+        }}
         className={`flex w-full flex-col text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 touch-manipulation ${
           isAvailable
             ? 'cursor-pointer transition-transform duration-75 active:scale-[0.97] motion-reduce:active:scale-100'
@@ -120,6 +124,7 @@ export const POSProductCard = React.memo(function POSProductCard({
             aria-label="Kurangi"
             onClick={(e) => {
               e.stopPropagation();
+              triggerHaptic('tap');
               onDecrement?.(product);
             }}
             className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-subtle active:scale-95 transition-transform duration-75 motion-reduce:active:scale-100 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -132,6 +137,7 @@ export const POSProductCard = React.memo(function POSProductCard({
             aria-label="Tambah"
             onClick={(e) => {
               e.stopPropagation();
+              triggerHaptic('tap');
               (onIncrement ?? onAddToCart)(product);
             }}
             className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-subtle active:scale-95 transition-transform duration-75 motion-reduce:active:scale-100 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
